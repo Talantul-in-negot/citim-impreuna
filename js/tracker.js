@@ -43,6 +43,22 @@ const Tracker = (() => {
   let bufferedEvents = [];
   let bufferedDrainTimer = null;
 
+  const REQUEST_TIMEOUT_MS = 15000;
+  const NETWORK_MESSAGE = "Nu pot contacta serverul. Verifică internetul și încearcă din nou.";
+
+  // Orice cerere are limită de timp (inclusiv citirea răspunsului). Retrimiterea
+  // evenimentelor întrerupte e sigură: client_event_id le deduplică pe server.
+  async function request(url, options) {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    if (controller) setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      return await fetch(url, controller ? { ...options, signal: controller.signal } : options);
+    } catch {
+      // Mesajele browserului („Load failed", „aborted") nu spun nimic copilului.
+      throw new Error(NETWORK_MESSAGE);
+    }
+  }
+
   // Antetele pentru Supabase. `apikey` rămâne mereu cheia anon (identifică
   // proiectul), dar `Authorization` poartă JWT-ul utilizatorului logat — așa
   // cererea ajunge la Postgres ca rol `authenticated`, cu identitatea dovedită
@@ -55,6 +71,10 @@ const Tracker = (() => {
     if (typeof Auth !== "undefined" && Auth.getAccessToken) {
       token = await Auth.getAccessToken();
     }
+    // Cont conectat, dar fără token (sesiunea nu se poate reînnoi acum): cererea
+    // NU pleacă anonimă, altfel un răspuns gol ar arăta ca „0 puncte" sau
+    // „fără categorie".
+    if (!token && currentUserId()) throw new Error(NETWORK_MESSAGE);
     return {
       apikey: SUPABASE_ANON_KEY,
       Authorization: `Bearer ${token || SUPABASE_ANON_KEY}`,
@@ -247,7 +267,7 @@ const Tracker = (() => {
       client_event_id: eventId,
       user_id: userId,
     }));
-    return (async () => fetch(`${SUPABASE_URL}/rest/v1/events?on_conflict=client_event_id`, {
+    return (async () => request(`${SUPABASE_URL}/rest/v1/events?on_conflict=client_event_id`, {
       method: "POST",
       headers: await authHeaders({
         "Content-Type": "application/json",
@@ -380,7 +400,7 @@ const Tracker = (() => {
         `?select=verse_ref,correct,created_at,cycle,answer,chosen,epistle_revision` +
         `&user_id=eq.${encodeURIComponent(userId)}` +
         `&order=created_at.desc,id.desc&limit=${PAGE}&offset=${offset}`;
-      const res = await fetch(url, { headers: await authHeaders() });
+      const res = await request(url, { headers: await authHeaders() });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const rows = await res.json();
       all = all.concat(rows);
@@ -399,7 +419,7 @@ const Tracker = (() => {
     try {
       const all = [];
       for (let offset = 0; offset < 100000; offset += LEADERBOARD_PAGE_SIZE) {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_public_leaderboard`, {
+        const res = await request(`${SUPABASE_URL}/rest/v1/rpc/get_public_leaderboard`, {
           method: "POST",
           headers: await authHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({ p_limit: LEADERBOARD_PAGE_SIZE, p_offset: offset }),
@@ -423,7 +443,7 @@ const Tracker = (() => {
       // The public leaderboard is intentionally limited. This authenticated
       // RPC reads only the caller's score, so reconciliation also works for
       // users who are outside the displayed ranking.
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_own_score`, {
+      const res = await request(`${SUPABASE_URL}/rest/v1/rpc/get_own_score`, {
         method: "POST",
         headers: await authHeaders({ "Content-Type": "application/json" }),
         body: "{}",
@@ -441,7 +461,7 @@ const Tracker = (() => {
   async function fetchOwnReadingData() {
     const userId = currentUserId();
     if (!userId) return null;
-    const scoreRes = await fetch(
+    const scoreRes = await request(
       `${SUPABASE_URL}/rest/v1/scores?select=baseline_at&user_id=eq.${encodeURIComponent(userId)}`,
       { headers: await authHeaders() }
     );
@@ -452,7 +472,7 @@ const Tracker = (() => {
     const PAGE = 1000;
     const events = [];
     for (let offset = 0; offset < 100000; offset += PAGE) {
-      const res = await fetch(
+      const res = await request(
         `${SUPABASE_URL}/rest/v1/events?select=recorded_at,correct,verse_ref,chapter_ref,chapter_size` +
         `&user_id=eq.${encodeURIComponent(userId)}&order=recorded_at.asc,id.asc&limit=${PAGE}&offset=${offset}`,
         { headers: await authHeaders() }
@@ -477,7 +497,7 @@ const Tracker = (() => {
     const userId = currentUserId();
     if (!userId) return null;
     try {
-      const res = await fetch(
+      const res = await request(
         `${SUPABASE_URL}/rest/v1/scores?select=current_cycle&user_id=eq.${userId}`,
         { headers: await authHeaders() }
       );
@@ -493,7 +513,7 @@ const Tracker = (() => {
   async function fetchOwnProfile() {
     const userId = currentUserId();
     if (!enabled || !userId) throw new Error("Conectează-te pentru a alege categoria.");
-    const res = await fetch(
+    const res = await request(
       `${SUPABASE_URL}/rest/v1/reading_profiles?select=category_id,epistle_revision&user_id=eq.${encodeURIComponent(userId)}`,
       { headers: await authHeaders() }
     );
@@ -512,7 +532,7 @@ const Tracker = (() => {
         throw new Error("Răspunsurile tale așteaptă sincronizarea. Reconectează-te la internet înainte de a schimba categoria.");
       }
     }
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/set_reading_category`, {
+    const res = await request(`${SUPABASE_URL}/rest/v1/rpc/set_reading_category`, {
       method: "POST",
       headers: await authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ p_category_id: categoryId }),
@@ -535,7 +555,7 @@ const Tracker = (() => {
     if (!userId) return false;
     scoreRefreshPromise = (async () => {
       try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/upsert_own_score`, {
+        const res = await request(`${SUPABASE_URL}/rest/v1/rpc/upsert_own_score`, {
           method: "POST",
           headers: await authHeaders({
             "Content-Type": "application/json",

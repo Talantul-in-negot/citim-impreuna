@@ -128,6 +128,8 @@ let categoryReady = false;
 let sessionSyncPromise = null;
 let sessionSyncOwner = null;
 let categorySaving = false;
+// Categoria contului nu s-a putut citi de pe server și nu există o copie locală.
+let profileLoadFailed = false;
 let readingStreakDays = null;
 let readingStreakStatus = null;
 let streakFetchPromise = null;
@@ -489,16 +491,21 @@ function applyReadingProfile(profile, owner) {
 
 async function loadReadingProfile(owner) {
   let profile;
+  if (profileLoadFailed) {
+    profileLoadFailed = false;
+    renderPage();
+  }
   try {
     profile = await Tracker.fetchOwnProfile();
   } catch (error) {
     if (owner !== Auth.getUserId()) return false;
     profile = cachedReadingProfile(owner);
     if (!profile) {
+      // Nu deschidem fereastra de categorie: copilul o are poate deja aleasă,
+      // iar fără server nici nu o poate salva.
       categoryReady = false;
+      profileLoadFailed = true;
       renderPage();
-      openCategoryModal();
-      setAuthError(el.categoryError, "Categoria nu poate fi verificată. Conectează-te la internet și salvează categoria pentru a continua.");
       return false;
     }
   }
@@ -921,11 +928,32 @@ function buildSolvedVerseCard(v) {
   return card;
 }
 
+// Cât timp categoria contului conectat nu a venit de pe server, nu cerem
+// alegerea ei: ori se încarcă, ori serverul nu răspunde și se poate reîncerca.
+function renderReadingGate() {
+  let text = "Alege categoria de vârstă din cont pentru a începe sau continua lectura.";
+  const unresolved = !!userName && categoryOwnerId !== Auth.getUserId();
+  if (unresolved) {
+    text = profileLoadFailed
+      ? "Nu pot contacta serverul. Verifică internetul și apasă „Reîncearcă”."
+      : "Se încarcă lectura ta…";
+  }
+  el.container.innerHTML = `<section class="card"><p>${text}</p>${unresolved && profileLoadFailed
+    ? '<button class="btn primary retry-sync" type="button">Reîncearcă</button>' : ""}</section>`;
+  el.container.querySelector(".retry-sync")?.addEventListener("click", retrySync);
+}
+
+function retrySync() {
+  profileLoadFailed = false;
+  renderPage();
+  syncSessionFromCloud();
+}
+
 function renderPage() {
   if (!hasReadingCategory()) {
     el.bookTitle.textContent = "Citim împreună";
     el.progress.textContent = "";
-    el.container.innerHTML = "<section class=\"card\"><p>Alege categoria de vârstă din cont pentru a începe sau continua lectura.</p></section>";
+    renderReadingGate();
     el.checkBtn.hidden = true;
     el.nextBtn.hidden = true;
     el.cheer.hidden = true;
@@ -2070,6 +2098,12 @@ function refreshStreakDay() {
   renderReadingStreak();
   refreshReadingStreak();
 }
+
+// La revenirea internetului reîncercăm singuri (la revenirea în aplicație o face
+// deja „visibilitychange").
+window.addEventListener("online", () => {
+  if (userName) syncSessionFromCloud();
+});
 
 // Actualizează și o aplicație rămasă deschisă peste pragul de la 03:00.
 setInterval(refreshStreakDay, 30 * 1000);

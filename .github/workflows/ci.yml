@@ -103,6 +103,9 @@ jobs:
       - name: Streak, registration and offline script fallback races
         run: npm run check:client-races
 
+      - name: A silent server cannot freeze the app
+        run: npm run check:request-timeouts
+
       # Catalogul live de versete (folosit de triggerul events_validate_citim_insert)
       # trebuie să conțină epistolele, altfel serverul le respinge.
       - name: Epistles are added to the live verse catalog

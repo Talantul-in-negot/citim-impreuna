@@ -17,10 +17,39 @@ const Auth = (() => {
   let _session = null;
   let _onChangeCb = null;
 
+  // Nicio cerere nu are voie să aștepte la nesfârșit: pe o conexiune moartă
+  // (telefon revenit din altă aplicație) aplicația rămânea blocată până renunța
+  // browserul, iar sincronizările următoare așteptau aceeași cerere.
+  const REQUEST_TIMEOUT_MS = 15000;
+  // Mai lung decât o cerere: acoperă și blocajele din SDK (ex. lacătul sesiunii).
+  const AUTH_DEADLINE_MS = 20000;
+
+  function timedFetch(url, options) {
+    if (typeof AbortController === 'undefined') return fetch(url, options);
+    const controller = new AbortController();
+    // Cronometrul rămâne activ și cât se citește răspunsul; după citire,
+    // întreruperea nu mai are niciun efect.
+    setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    return fetch(url, { ...options, signal: controller.signal }).catch((error) => {
+      if (controller.signal.aborted) throw new TypeError('Failed to fetch');
+      throw error;
+    });
+  }
+
+  function withDeadline(promise) {
+    if (typeof setTimeout !== 'function') return promise;
+    let timer;
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(translateError('Failed to fetch'))), AUTH_DEADLINE_MS);
+    });
+    return Promise.race([promise, deadline]).finally(() => clearTimeout(timer));
+  }
+
   function client() {
     if (!_client && typeof supabase !== 'undefined') {
       _client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         auth: { persistSession: true, storageKey: 'ci_auth' },
+        global: { fetch: timedFetch },
       });
     }
     return _client;
@@ -73,8 +102,14 @@ const Auth = (() => {
     _onChangeCb = onChangeCb;
     const c = client();
     if (!c) return null; // SDK indisponibil (offline la prima încărcare)
-    const { data } = await c.auth.getSession();
-    _session = data.session;
+    // Chiar dacă sesiunea nu se poate citi acum, ascultătorul se înregistrează:
+    // el primește sesiunea când SDK-ul reușește s-o restaureze.
+    try {
+      const { data } = await withDeadline(c.auth.getSession());
+      _session = data.session;
+    } catch {
+      _session = null;
+    }
     c.auth.onAuthStateChange((_, session) => {
       _session = session;
       if (_onChangeCb) _onChangeCb(currentUser());
@@ -84,20 +119,20 @@ const Auth = (() => {
 
   async function signIn(username, password) {
     if (!client()) throw new Error('Serviciul de autentificare nu este disponibil. Verifică conexiunea la internet.');
-    let { data, error } = await client().auth.signInWithPassword({
+    let { data, error } = await withDeadline(client().auth.signInWithPassword({
       email: toEmail(username, DOMAIN),
       password,
-    });
+    }));
     // Conturile create înainte de fix-ul de domeniu sunt încă pe @test.com —
     // dacă noul domeniu nu găsește contul, încearcă domeniul vechi.
     // Doar o autentificare respinsă justifică a doua încercare. Reîncercarea
     // oarbă dubla fiecare cerere către limitatorul de rată Supabase și
     // înlocuia mesajul corect al primei erori (ex. „prea multe încercări").
     if (error && isInvalidCredentials(error)) {
-      const retry = await client().auth.signInWithPassword({
+      const retry = await withDeadline(client().auth.signInWithPassword({
         email: toEmail(username, LEGACY_DOMAIN),
         password,
-      });
+      }));
       data = retry.data;
       error = retry.error;
     }
@@ -111,11 +146,11 @@ const Auth = (() => {
     const trimmed = normalizeUsername(username);
     if (trimmed.length < 2) throw new Error('Numele trebuie să aibă cel puțin 2 caractere.');
     if (password.length < 6) throw new Error('Parola trebuie să aibă cel puțin 6 caractere.');
-    const { data, error } = await client().auth.signUp({
+    const { data, error } = await withDeadline(client().auth.signUp({
       email: toEmail(trimmed),
       password,
       options: { data: { username: trimmed, category_id: categoryId || null } },
-    });
+    }));
     if (error) throw new Error(translateError(error.message));
     if (data.user && !data.session) {
       throw new Error('Confirmarea prin email este activată în Supabase — dezactiveaz-o din Dashboard → Auth → Settings.');
@@ -163,6 +198,7 @@ const Auth = (() => {
     const verifier = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false,
         storageKey: 'ci_password_check' },
+      global: { fetch: timedFetch },
     });
     try {
       const { data, error } = await verifier.auth.signInWithPassword({ email, password: currentPassword });
@@ -207,7 +243,7 @@ const Auth = (() => {
     const c = client();
     if (!c) return null;
     try {
-      const { data } = await c.auth.getSession();
+      const { data } = await withDeadline(c.auth.getSession());
       return data.session?.access_token || null;
     } catch {
       return null;

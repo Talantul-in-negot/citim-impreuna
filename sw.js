@@ -1,23 +1,23 @@
 // Keep these URLs in lock-step with the cache-busted URLs in index.html.
 // CacheStorage matches query strings, so precaching `js/app.js` does not make
 // `js/app.js?v=N` available on a fresh offline install.
-const CACHE = "citim-impreuna-v101";
+const CACHE = "citim-impreuna-v102";
 const ASSETS = [
   ".",
   "index.html",
   "css/style.css?v=56",
   "js/vendor/supabase.min.js?v=1",
   "js/config.js?v=44",
-  "js/auth.js?v=50",
+  "js/auth.js?v=51",
   "js/scenes.js?v=44",
   "js/verses-1samuel.js?v=46",
   "js/verses-2samuel.js?v=47",
   "js/verses.js?v=44",
   "js/verses-epistles.js?v=3",
   "js/reading-path.js?v=1",
-  "js/tracker.js?v=58",
+  "js/tracker.js?v=59",
   "js/pagination.js?v=1",
-  "js/app.js?v=75",
+  "js/app.js?v=76",
   "manifest.webmanifest",
   "icons/icon.svg",
   "media/bible-book.jpg?v=2",
