@@ -20,8 +20,9 @@ const DEFAULT_REMINDER_TIME = "15:00";
 // Se arată în ordine (pragul N → versetul N), iar când lista se termină se
 // reia de la început. Indexul vine din scor, deci e identic pe orice dispozitiv.
 const MILESTONE_STEP = 1000;
+// Versetul din inima de la streak; nu apare și la pragurile de puncte.
+const STREAK_VERSE = { text: "Strâng Cuvântul Tău în inima mea, ca să nu păcătuiesc împotriva Ta!", ref: "Psalmul 119:11" };
 const MILESTONE_VERSES = [
-  { text: "Strâng Cuvântul Tău în inima mea, ca să nu păcătuiesc împotriva Ta!", ref: "Psalmul 119:11" },
   { text: "Cuvântul Tău este o candelă pentru picioarele mele și o lumină pe cărarea mea.", ref: "Psalmul 119:105" },
   { text: "Cartea aceasta a legii să nu se depărteze de gura ta; cugetă asupra ei zi și noapte, căutând să faci tot ce este scris în ea, căci atunci vei izbândi în toate lucrările tale și atunci vei lucra cu înțelepciune.", ref: "Iosua 1:8" },
   { text: "Fiți împlinitori ai Cuvântului, nu numai ascultători, înșelându-vă singuri.", ref: "Iacov 1:22" },
@@ -32,6 +33,7 @@ const MILESTONE_VERSES = [
   { text: "Dacă rămâneți în Cuvântul Meu, atunci sunteți într-adevăr ucenicii Mei. Veți cunoaște adevărul, iar adevărul vă va face liberi.", ref: "Ioan 8:31b-32" },
   { text: "Tu ești adăpostul și scutul meu; îmi pun speranța în Cuvântul Tău.", ref: "Psalmul 119:114" },
   { text: "Căci Domnul dă înțelepciune; din gura Lui iese cunoștință și pricepere.", ref: "Proverbele 2:6" },
+  { text: "Fiule, să nu se depărteze învățăturile acestea de ochii tăi: păstrează înțelepciunea și chibzuința.", ref: "Proverbele 3:21" },
 ];
 
 const SAMUEL_VERSES = VERSES;
@@ -826,6 +828,7 @@ async function refreshReadingStreak({ afterWrite = false } = {}) {
       readingStreakStatus = calculateReadingStreak(readingData.events, readingData.baselineAt);
       readingStreakDays = readingStreakStatus.days;
       renderReadingStreak();
+      maybeCelebrateStreak(readingStreakStatus);
     } catch {
       // Păstrăm ultima valoare confirmată când rețeaua e offline.
       if (requestedOwner === Auth.getUserId() && readingStreakDays == null) {
@@ -985,7 +988,6 @@ function checkAnswers() {
     return;
   }
 
-  const streakBefore = readingStreakDays;
   let earned = 0;
   for (const s of selects) {
     const chapter = chapterMetaForRef(s.dataset.ref);
@@ -1028,18 +1030,12 @@ function checkAnswers() {
     solvedThisCycle.add(page);
     clearPageMistake();
     saveSolvedThisCycle();
-    // Mesajul de streak se arată doar când streak-ul REAL (din evenimente) atinge
-    // un multiplu de 7 — nu din diferența dintre scorul local și cel al serverului,
-    // care pe un dispozitiv cu scor local vechi dădea un „bonus” fals de 2000.
+    // Sărbătoarea de streak pornește din refreshReadingStreak, deci doar când
+    // streakul REAL (din evenimente) atinge un multiplu de 7 — nu din diferența
+    // dintre scorul local și cel al serverului.
     flushPromise
       .then(() => syncScoreFromServer())
-      .then(() => refreshReadingStreak({ afterWrite: true }))
-      .then(() => {
-        if (streakBefore != null && readingStreakDays != null
-            && readingStreakDays > streakBefore && readingStreakDays % 7 === 0) {
-          showStreakMessage();
-        }
-      });
+      .then(() => refreshReadingStreak({ afterWrite: true }));
     celebrate(bonus);
   }
 }
@@ -1077,24 +1073,111 @@ function celebrate(bonus) {
   launchCelebration();
 }
 
-function showStreakMessage() {
+// Sărbătoarea se leagă de ziua în care s-a atins pragul de 7, nu de momentul
+// verificării paginii: dacă atunci lipsea internetul sau streakul nu se încărcase,
+// apare la următoarea deschidere (în aceeași zi de citire sau în următoarea).
+function streakMilestone(status) {
+  if (!status || status.day == null || status.days < 7) return null;
+  const days = status.days - (status.days % 7);
+  const lastDay = status.todayCompleted ? status.day : status.day - 1;
+  const reachedOn = lastDay - (status.days - days);
+  return status.day - reachedOn <= 1 ? { days, reachedOn } : null;
+}
+
+function maybeCelebrateStreak(status) {
+  const milestone = streakMilestone(status);
+  if (!milestone || document.querySelector(".crown-overlay")) return;
+  const key = `citim-streak-celebrated:${Auth.getUserId()}`;
+  try {
+    if (localStorage.getItem(key) === String(milestone.reachedOn)) return;
+    localStorage.setItem(key, String(milestone.reachedOn));
+  } catch {
+    // Fără stocare locală, sărbătoarea se poate repeta; mai bine decât deloc.
+  }
+  showStreakCrown(milestone);
+}
+
+function closeStreakCrown() {
+  document.querySelector(".crown-overlay")?.remove();
+}
+
+// „Cununa celor 7 zile": stelele zilelor se aprind pe rând, se așază în cunună
+// peste Biblie, iar bonusul urcă într-o inimă (Psalmul 119:11).
+function showStreakCrown({ days, reachedOn }) {
+  closeStreakCrown();
+  const WEEKDAYS = ["Du", "Lu", "Ma", "Mi", "Jo", "Vi", "Sâ"];
+  const stars = Array.from({ length: 7 }, (_, i) => {
+    // numărul zilei e numărat de la 1970-01-01 UTC, deci ziua săptămânii se citește în UTC
+    const label = WEEKDAYS[new Date((reachedOn - 6 + i) * 86400000).getUTCDay()];
+    // arc de cunună: de la stânga la dreapta, cu mijlocul mai sus
+    const angle = ((-66 + i * 22) * Math.PI) / 180;
+    return `<span class="c-star" style="--row:${(i - 3) * 13}%;--cx:${(Math.sin(angle) * 44).toFixed(1)}%;` +
+      `--cy:${(88 - Math.cos(angle) * 78).toFixed(1)}px;--delay:${(0.4 + i * 0.32).toFixed(2)}s">` +
+      `<i aria-hidden="true">★</i><b>${label}</b></span>`;
+  }).join("");
+  const verse = STREAK_VERSE;
   const overlay = document.createElement("div");
-  overlay.className = "streak-overlay";
+  overlay.className = "crown-overlay";
   overlay.innerHTML = `
-    <section class="streak-modal" role="dialog" aria-modal="true" aria-labelledby="streak-title">
-      <div class="streak-icon">🎉</div>
-      <h2 id="streak-title">Felicitări pentru perseverență și consecvență!</h2>
-      <p>Ai citit cel puțin un capitol din Biblie în fiecare zi, 7 zile la rând.<br>Streak complet!</p>
-      <p class="streak-glory">Slavă Domnului!</p>
-      <strong>+2.000 puncte bonus pentru consecvență!</strong>
-      <button class="btn primary" type="button">Continuă</button>
+    <img class="c-book-bg" src="media/bible-book.jpg?v=2" alt="" />
+    <div class="c-dawn"></div>
+    <section class="c-scene" role="dialog" aria-modal="true" aria-labelledby="crown-title">
+      <div class="c-crown" aria-hidden="true">${stars}</div>
+      <h2 id="crown-title"></h2>
+      <p class="c-detail"></p>
+      <div class="c-heart" role="img" aria-label="Plus 2.000 de puncte bonus pentru consecvență">
+        <svg viewBox="0 0 200 180" aria-hidden="true">
+          <defs><linearGradient id="c-heart-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ff6f7d" /><stop offset="1" stop-color="#a80f3c" />
+          </linearGradient>
+          <radialGradient id="c-heart-light" cx="0.5" cy="0.42" r="0.62">
+            <stop offset="0" stop-color="#fff6c8" /><stop offset="0.45" stop-color="#ffc54d" stop-opacity="0.75" />
+            <stop offset="1" stop-color="#ff8a3d" stop-opacity="0" />
+          </radialGradient></defs>
+          <path class="c-heart-base" d="M100 172C42 130 8 98 8 58 8 29 30 8 57 8c19 0 35 10 43 26C108 18 124 8 143 8c27 0 49 21 49 50 0 40-34 72-92 114Z" />
+          <path class="c-heart-light" d="M100 172C42 130 8 98 8 58 8 29 30 8 57 8c19 0 35 10 43 26C108 18 124 8 143 8c27 0 49 21 49 50 0 40-34 72-92 114Z" />
+        </svg>
+        <div class="c-points" aria-hidden="true"><span class="c-count">+0</span><small>puncte bonus<br />pentru consecvență!</small></div>
+      </div>
+      <p class="c-verse">„${verse.text}”</p>
+      <p class="c-ref">${verse.ref}</p>
+      <p class="c-glory">Slavă Domnului!</p>
+      <button class="btn primary c-continue" type="button">Continuă →</button>
     </section>`;
+  // numele vine din cont: îl punem ca text, nu ca HTML
+  overlay.querySelector("h2").textContent =
+    `Felicitări${userName ? `, ${userName},` : ""} pentru perseverență și consecvență!`;
+  overlay.querySelector(".c-detail").textContent =
+    `Ai citit cel puțin un capitol din Biblie în fiecare zi, ${days} ${days < 20 ? "zile" : "de zile"} la rând. Streak complet!`;
   overlay.querySelector("button").addEventListener("click", () => overlay.remove());
-  overlay.addEventListener("click", (event) => {
-    if (event.target === overlay) overlay.remove();
-  });
   document.body.appendChild(overlay);
-  launchCelebration("fireworks");
+
+  const counter = overlay.querySelector(".c-count");
+  const heart = overlay.querySelector(".c-heart");
+  // aceeași valoare conduce și numărul, și lumina inimii (--glow, de la 0 la 1)
+  const show = (value) => {
+    counter.textContent = `+${value.toLocaleString("ro-RO")}`;
+    heart.style.setProperty("--glow", (value / 2000).toFixed(4));
+  };
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    show(2000);
+    overlay.classList.add("is-full");
+    return;
+  }
+  // contorul pornește când apare inima (aceeași întârziere ca în CSS)
+  setTimeout(() => {
+    const began = performance.now();
+    const tick = (now) => {
+      const part = Math.min(1, Math.max(0, (now - began) / 4000));
+      show(Math.round(1000 * (1 - Math.cos(Math.PI * part))));
+      if (part < 1 && overlay.isConnected) requestAnimationFrame(tick);
+      else if (overlay.isConnected) {
+        overlay.classList.add("is-full");
+        launchCelebration("fireworks");
+      }
+    };
+    requestAnimationFrame(tick);
+  }, 4300);
 }
 
 function showWelcomeMessage(name) {
@@ -1204,6 +1287,7 @@ function updateUserChip() {
     categoryOwnerId = null;
     el.categoryModal.hidden = true;
     renderPage();
+    closeStreakCrown();
     readingStreakDays = null;
     renderReadingStreak();
   }
@@ -1999,6 +2083,7 @@ Auth.init((user) => {
   if (categoryOwnerId !== Auth.getUserId()) {
     categoryReady = false;
     renderPage();
+    closeStreakCrown();
     // Contul s-a schimbat fără deconectare: streakul vechi nu trebuie să
     // rămână afișat până termină sincronizarea noului cont.
     if (user && readingStreakDays) {
