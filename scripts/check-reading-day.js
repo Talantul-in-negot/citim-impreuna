@@ -36,6 +36,9 @@ console.log(`Reading day: ${cases.length} timezone and 03:00 boundary cases pass
 // Aceeași lungime a streakului poate include sau nu ziua curentă.
 vm.runInContext(source.match(/function calculateReadingStreak\([^]*?\n}/)[0], sandbox);
 vm.runInContext(source.match(/function renderReadingStreak\([^]*?\n}/)[0], sandbox);
+for (const name of ['streakMonthOf', 'buildStreakMonth']) {
+  vm.runInContext(source.match(new RegExp(`function ${name}\\([^]*?\\n}`))[0], sandbox);
+}
 const now = Date.parse('2026-11-10T12:00:00+02:00');
 sandbox.Date = class extends Date { static now() { return now; } };
 const event = (date, verse = '1') => ({
@@ -60,7 +63,9 @@ function element() {
     removeAttribute(name) { delete this.attributes[name]; },
   };
 }
-sandbox.el = { streakStars: element(), streakCaption: element(), streakToday: element() };
+sandbox.userName = 'Test';
+sandbox.el = { streakStars: element(), streakCaption: element(), streakToday: element(), streakCount: element(),
+  streakBtn: element(), streakHeadline: element(), streakBest: element(), streakModal: element() };
 sandbox.el.streakStars.children = Array.from({ length: 7 }, element);
 for (const [events, days, earned, position] of [
   [[], 0, false, 0],
@@ -81,5 +86,39 @@ for (const [events, days, earned, position] of [
   assert.equal(stars[position].classList.contains('is-pending'), !earned);
   assert.equal(stars[position].classList.contains('is-lit'), earned);
   assert.match(sandbox.el.streakToday.textContent, earned ? /câștigată/ : /completează un capitol/);
+  // Butonul din antet: numărul streakului, flacără aprinsă doar când azi e îndeplinită.
+  assert.equal(sandbox.el.streakCount.textContent, String(days));
+  assert.equal(sandbox.el.streakBtn.classList.contains('is-lit'), earned);
+  assert.match(sandbox.el.streakBtn.attributes['aria-label'], earned ? /de azi este îndeplinită/ : /încă nu ai terminat/);
+  assert.equal(sandbox.el.streakHeadline.textContent, `${days} ${days === 1 ? 'zi' : 'zile'} la rând`);
+}
+// Încărcare în curs sau cont deconectat: flacăra stinsă, fără număr inventat.
+sandbox.readingStreakDays = null;
+sandbox.renderReadingStreak();
+assert.equal(sandbox.el.streakCount.textContent, '–');
+assert.equal(sandbox.el.streakBtn.classList.contains('is-lit'), false);
+sandbox.userName = '';
+sandbox.renderReadingStreak();
+assert.equal(sandbox.el.streakModal.hidden, true, 'Signing out closes the streak calendar');
+
+// Calendarul: luni la început de săptămână, zilele îndeplinite, ziua curentă și viitorul.
+{
+  const status = sandbox.calculateReadingStreak([...previousWeek, event('2026-11-10'), event('2026-11-10', '2')], null);
+  assert.equal(status.best, 8);
+  assert.equal(status.qualifyingDays.size, 8);
+  const november = sandbox.buildStreakMonth(2026, 10, status.qualifyingDays, status.day);
+  assert.equal(november.cells.filter(Boolean).length, 30);
+  assert.equal(november.cells.findIndex(Boolean), 6, '1 November 2026 is a Sunday: six empty cells before it');
+  assert.equal(november.done, 8);
+  assert.deepEqual(Array.from(november.cells.filter((cell) => cell?.done), (cell) => cell.label), [3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.equal(november.cells.find((cell) => cell?.today).label, 10);
+  assert.equal(november.cells.find((cell) => cell?.label === 11).future, true);
+  assert.equal(november.cells.find((cell) => cell?.label === 10).future, false);
+  const december = sandbox.buildStreakMonth(2026, 11, status.qualifyingDays, status.day);
+  assert.equal(december.done, 0);
+  assert.equal(december.cells.findIndex(Boolean), 1, '1 December 2026 is a Tuesday');
+  const split = sandbox.calculateReadingStreak([event('2026-11-01'), event('2026-11-01', '2'), event('2026-11-03'), event('2026-11-03', '2'),
+    event('2026-11-04'), event('2026-11-04', '2'), event('2026-11-05'), event('2026-11-05', '2')], null);
+  assert.equal(split.best, 3, 'The longest run counts consecutive days only');
 }
 console.log('Streak today: pending, duplicate verses, earned, and seven-day rollover passed.');

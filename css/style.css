@@ -56,8 +56,9 @@ header h1 {
 
 .header-sub {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .user-chip,
@@ -66,15 +67,21 @@ header h1 {
   border: none;
   color: #fff;
   border-radius: 999px;
-  padding: 6px 10px;
+  padding: 6px 9px;
   font-size: 0.85rem;
   font-weight: 700;
   font-family: system-ui, sans-serif;
   cursor: pointer;
+  flex-shrink: 0;
   max-width: 110px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.user-chip {
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .score-chip {
@@ -125,33 +132,117 @@ main::before {
   border-radius: 999px;
 }
 
-.streak-card {
-  width: min(100%, 340px);
-  margin: -7px auto 0;
-  padding: 13px 20px 11px;
-  border: 1px solid rgba(255, 255, 255, 0.82);
-  border-radius: 18px;
-  background: linear-gradient(135deg, rgba(255,255,255,.94), rgba(255,249,229,.92));
-  box-shadow: 0 8px 24px rgba(43, 36, 55, 0.13), inset 0 1px 0 #fff;
-  text-align: center;
-  font-family: system-ui, sans-serif;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-.streak-card-heading {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 7px;
-  color: var(--ink);
-  font-size: .78rem;
-  font-weight: 800;
-  letter-spacing: .035em;
-  text-transform: uppercase;
-}
-
 .streak-flame { font-size: 1rem; }
+
+/* Butonul de streak din antet: flacăra e stinsă până se termină un capitol azi. */
+.streak-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.streak-btn .streak-flame {
+  filter: grayscale(1) brightness(1.5);
+  opacity: 0.6;
+  transition: filter .3s ease, opacity .3s ease;
+}
+.streak-btn.is-lit {
+  background: rgba(255, 170, 40, 0.3);
+  color: #ffe08a;
+}
+.streak-btn.is-lit .streak-flame {
+  filter: drop-shadow(0 0 6px rgba(255, 150, 20, 0.9));
+  opacity: 1;
+}
+
+.streak-modal {
+  position: relative;
+  max-width: 380px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  gap: 10px;
+  text-align: center;
+}
+/* Fereastra derulează când e mai înaltă decât ecranul: nimic nu are voie să se strângă peste vecini. */
+.streak-modal > * { flex-shrink: 0; }
+.streak-headline {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.streak-headline:empty { display: none; }
+.streak-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.streak-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 6px;
+  border: 1px solid #e6e1ee;
+  border-radius: 12px;
+}
+.streak-stats strong { font-size: 1.3rem; color: #d9791a; }
+.streak-stats span { color: var(--muted); font-size: .72rem; line-height: 1.25; }
+.streak-calendar {
+  padding: 10px 8px 8px;
+  border: 1px solid #e6e1ee;
+  border-radius: 14px;
+}
+.streak-month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.streak-nav-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.streak-nav-btn:disabled { color: #cfc9d8; cursor: default; }
+.streak-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px 0;
+  justify-items: center;
+}
+.streak-weekdays span { color: var(--muted); font-size: .72rem; font-weight: 700; }
+.streak-grid .day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--ink);
+  font-size: .85rem;
+  font-weight: 700;
+}
+.streak-grid .day.is-future { color: #b9b3c4; font-weight: 600; }
+.streak-grid .day.is-done {
+  background: linear-gradient(135deg, #ffb52e, #f0780f);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(240, 120, 15, .35);
+}
+.streak-grid .day.is-today { outline: 2px solid var(--accent); outline-offset: 1px; }
+.streak-explain {
+  margin: 0;
+  color: var(--ink);
+  font-size: .85rem;
+  line-height: 1.45;
+}
 
 .streak-stars {
   display: flex;
@@ -176,7 +267,7 @@ main::before {
 
 .streak-caption {
   min-height: 1.25em;
-  margin: 2px 0 0;
+  margin: 2px 0 6px;
   color: var(--muted);
   font-size: .8rem;
   font-weight: 600;
@@ -184,9 +275,6 @@ main::before {
 
 .streak-stars span.is-today {
   position: relative;
-  border-radius: 7px;
-  outline: 2px solid #b78112;
-  outline-offset: 3px;
   margin-bottom: 20px;
 }
 
@@ -203,13 +291,12 @@ main::before {
 
 .streak-stars span.is-pending {
   color: #8553ba;
-  outline-color: #8553ba;
 }
 
 .streak-stars span.is-pending::after { color: #71409f; }
 
 .streak-today {
-  margin: 5px 0;
+  margin: 2px 0;
   color: #71409f;
   font-size: .8rem;
   font-weight: 750;

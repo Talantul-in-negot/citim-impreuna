@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icons/icon.svg" />
-  <link rel="stylesheet" href="css/style.css?v=56" />
+  <link rel="stylesheet" href="css/style.css?v=57" />
 </head>
 <body>
   <canvas id="scene-canvas"></canvas>
@@ -22,7 +22,8 @@
     <div class="header-sub">
       <button class="user-chip" id="user-chip" title="Contul tău">👤 <span id="user-name">…</span></button>
       <button class="icon-btn" id="logout-btn" title="Ieși din cont" hidden>↩</button>
-      <button class="icon-btn reminder-btn" id="reminder-btn" title="Setează un memento zilnic de citire">⏰ <span id="reminder-label">15:00</span></button>
+      <button class="icon-btn streak-btn" id="streak-btn" type="button" aria-label="Streakul tău" title="Streakul tău"><span class="streak-flame" aria-hidden="true">🔥</span><span id="streak-count">–</span></button>
+      <button class="icon-btn reminder-btn" id="reminder-btn" type="button" aria-label="Memento zilnic de citire" title="Setează un memento zilnic de citire">⏰</button>
       <button class="icon-btn" id="stats-btn" title="Statistici">📊 Statistici</button>
     </div>
   </header>
@@ -30,15 +31,6 @@
   <main>
     <div class="book-title" id="book-title"></div>
     <div class="progress" id="progress"></div>
-    <section class="streak-card" id="streak-card" aria-label="Streakul tău">
-      <div class="streak-card-heading"><span class="streak-flame" aria-hidden="true">🔥</span><span>Streakul tău</span></div>
-      <div class="streak-stars" id="streak-stars" role="img" aria-label="Progresul streakului se încarcă">
-        <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
-      </div>
-      <p class="streak-today" id="streak-today" aria-live="polite"></p>
-      <p class="streak-caption" id="streak-caption" aria-live="polite">Se încarcă progresul…</p>
-      <p class="streak-day-note">O zi nouă începe la 03:00, ora României.</p>
-    </section>
 
     <div id="verses-container"></div>
     <div class="cheer" id="cheer" hidden></div>
@@ -127,6 +119,36 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="streak-modal" hidden>
+    <section class="modal streak-modal" role="dialog" aria-modal="true" aria-labelledby="streak-title">
+      <button class="modal-close" id="streak-close-btn" type="button" aria-label="Închide">×</button>
+      <h2 id="streak-title"><span class="streak-flame" aria-hidden="true">🔥</span> Streakul tău</h2>
+      <p class="streak-headline" id="streak-headline"></p>
+      <div class="streak-stars" id="streak-stars" role="img" aria-label="Progresul streakului se încarcă">
+        <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+      </div>
+      <p class="streak-today" id="streak-today" aria-live="polite"></p>
+      <p class="streak-caption" id="streak-caption" aria-live="polite">Se încarcă progresul…</p>
+      <div class="streak-stats">
+        <div><strong id="streak-month-days">0</strong><span>zile citite în această lună</span></div>
+        <div><strong id="streak-best">0</strong><span>cel mai lung streak</span></div>
+      </div>
+      <div class="streak-calendar">
+        <div class="streak-month-nav">
+          <button type="button" class="streak-nav-btn" id="streak-prev" aria-label="Luna precedentă">‹</button>
+          <span id="streak-month-title"></span>
+          <button type="button" class="streak-nav-btn" id="streak-next" aria-label="Luna următoare">›</button>
+        </div>
+        <div class="streak-grid streak-weekdays" aria-hidden="true">
+          <span>Lu</span><span>Ma</span><span>Mi</span><span>Jo</span><span>Vi</span><span>Sâ</span><span>Du</span>
+        </div>
+        <div class="streak-grid" id="streak-grid"></div>
+      </div>
+      <p class="streak-explain">Citește cel puțin un capitol întreg în fiecare zi. La 7 zile la rând primești <strong>+2.000 de puncte bonus</strong>.</p>
+      <p class="streak-day-note">O zi nouă începe la 03:00, ora României.</p>
+    </section>
+  </div>
+
   <div class="modal-backdrop" id="reminder-modal" hidden>
     <section class="modal reminder-modal" role="dialog" aria-modal="true" aria-labelledby="reminder-title">
       <h2 id="reminder-title">⏰ Memento de citire</h2>
@@ -181,6 +203,6 @@
   <script src="js/reading-path.js?v=1"></script>
   <script src="js/tracker.js?v=59"></script>
   <script src="js/pagination.js?v=1"></script>
-  <script src="js/app.js?v=76"></script>
+  <script src="js/app.js?v=77"></script>
 </body>
 </html>

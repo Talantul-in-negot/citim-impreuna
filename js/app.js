@@ -71,7 +71,17 @@ const el = {
   logoutBtn: document.getElementById("logout-btn"),
   statsBtn: document.getElementById("stats-btn"),
   reminderBtn: document.getElementById("reminder-btn"),
-  reminderLabel: document.getElementById("reminder-label"),
+  streakBtn: document.getElementById("streak-btn"),
+  streakCount: document.getElementById("streak-count"),
+  streakModal: document.getElementById("streak-modal"),
+  streakCloseBtn: document.getElementById("streak-close-btn"),
+  streakHeadline: document.getElementById("streak-headline"),
+  streakMonthDays: document.getElementById("streak-month-days"),
+  streakBest: document.getElementById("streak-best"),
+  streakMonthTitle: document.getElementById("streak-month-title"),
+  streakGrid: document.getElementById("streak-grid"),
+  streakPrev: document.getElementById("streak-prev"),
+  streakNext: document.getElementById("streak-next"),
   bookTitle: document.getElementById("book-title"),
   // auth modal
   authModal: document.getElementById("auth-modal"),
@@ -177,7 +187,7 @@ function dateKey(date = new Date()) {
 function updateReminderButton() {
   const enabled = reminderIsEnabled();
   const time = reminderTime();
-  el.reminderLabel.textContent = enabled ? time : "Memento";
+  el.reminderBtn.setAttribute("aria-label", enabled ? `Memento zilnic activ la ${time}` : "Memento zilnic de citire");
   el.reminderBtn.classList.toggle("is-active", enabled);
   el.reminderBtn.title = enabled
     ? `Memento zilnic activ la ${time}`
@@ -762,14 +772,22 @@ function calculateReadingStreak(events, baselineAt) {
   let cursor = readingDayNumber(Date.now());
   const today = cursor;
   const todayCompleted = qualifyingDays.has(today);
-  if (cursor == null) return { days: 0, todayCompleted: false, day: null };
+  if (cursor == null) return { days: 0, todayCompleted: false, day: null, qualifyingDays, best: 0 };
   if (!qualifyingDays.has(cursor)) cursor--;
   let streak = 0;
   while (qualifyingDays.has(cursor)) {
     streak++;
     cursor--;
   }
-  return { days: streak, todayCompleted, day: today };
+  let best = 0;
+  let run = 0;
+  let previous = null;
+  for (const day of [...qualifyingDays].sort((a, b) => a - b)) {
+    run = previous != null && day === previous + 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+    previous = day;
+  }
+  return { days: streak, todayCompleted, day: today, qualifyingDays, best };
 }
 
 function renderReadingStreak() {
@@ -785,6 +803,11 @@ function renderReadingStreak() {
     el.streakStars.setAttribute("aria-label", label);
     el.streakToday.textContent = "";
     el.streakToday.classList.remove("is-earned");
+    el.streakCount.textContent = "–";
+    el.streakBtn.classList.remove("is-lit");
+    el.streakBtn.setAttribute("aria-label", userName ? "Streakul tău se încarcă" : "Streakul tău: conectează-te ca să-l vezi");
+    el.streakHeadline.textContent = "";
+    if (!userName) el.streakModal.hidden = true;
     return;
   }
 
@@ -804,11 +827,92 @@ function renderReadingStreak() {
   el.streakToday.textContent = todayLabel;
   el.streakToday.classList.toggle("is-earned", todayCompleted);
   const nextBonusIn = 7 - (readingStreakDays % 7);
+  const dayWord = readingStreakDays === 1 ? "zi" : "zile";
   const detail = readingStreakDays === 0
     ? "0 zile la rând · completează un capitol pentru prima zi"
-    : `${readingStreakDays} ${readingStreakDays === 1 ? "zi" : "zile"} la rând · bonusul următor în ${nextBonusIn} ${nextBonusIn === 1 ? "zi" : "zile"}`;
+    : `${readingStreakDays} ${dayWord} la rând · bonusul următor în ${nextBonusIn} ${nextBonusIn === 1 ? "zi" : "zile"}`;
   el.streakCaption.textContent = detail;
   el.streakStars.setAttribute("aria-label", `${daysTowardBonus} din 7 stele aprinse. ${todayLabel} ${detail}`);
+
+  // Butonul din antet: flacăra se aprinde doar când ziua de azi e îndeplinită.
+  el.streakCount.textContent = String(readingStreakDays);
+  el.streakBtn.classList.toggle("is-lit", todayCompleted);
+  el.streakBtn.setAttribute("aria-label",
+    `Streak: ${readingStreakDays} ${dayWord} la rând. ${todayCompleted ? "Ziua de azi este îndeplinită." : "Azi încă nu ai terminat un capitol."}`);
+  el.streakHeadline.textContent = `${readingStreakDays} ${dayWord} la rând`;
+  el.streakBest.textContent = String(Math.max(readingStreakStatus?.best || 0, readingStreakDays));
+  if (el.streakModal.hidden === false) renderStreakCalendar();
+}
+
+const STREAK_WEEKDAYS = ["Lu", "Ma", "Mi", "Jo", "Vi", "Sâ", "Du"];
+let streakView = null; // { year, month } afișate în calendar
+
+function streakMonthOf(day) {
+  const date = new Date(day * 86400000);
+  return { year: date.getUTCFullYear(), month: date.getUTCMonth() };
+}
+
+// Luna de afișat, cu zilele îndeplinite; luni la început de săptămână.
+function buildStreakMonth(year, month, doneDays, today) {
+  const first = Date.UTC(year, month, 1) / 86400000;
+  const lead = (new Date(first * 86400000).getUTCDay() + 6) % 7;
+  const length = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const cells = Array.from({ length: lead }, () => null);
+  let done = 0;
+  for (let index = 0; index < length; index++) {
+    const day = first + index;
+    const isDone = doneDays.has(day);
+    if (isDone) done++;
+    cells.push({ label: index + 1, done: isDone, today: day === today, future: day > today });
+  }
+  return { cells, done };
+}
+
+function renderStreakCalendar() {
+  const status = readingStreakStatus;
+  const today = status?.day ?? readingDayNumber(Date.now());
+  const doneDays = status?.qualifyingDays || new Set();
+  const current = streakMonthOf(today);
+  if (!streakView) streakView = current;
+  const earliest = doneDays.size ? streakMonthOf(Math.min(...doneDays)) : current;
+  const index = (view) => view.year * 12 + view.month;
+  const { cells, done } = buildStreakMonth(streakView.year, streakView.month, doneDays, today);
+  const title = new Intl.DateTimeFormat("ro-RO", { month: "long", year: "numeric", timeZone: "UTC" })
+    .format(new Date(Date.UTC(streakView.year, streakView.month, 1)));
+  el.streakMonthTitle.textContent = title.charAt(0).toUpperCase() + title.slice(1);
+  el.streakMonthDays.textContent = String(done);
+  el.streakPrev.disabled = index(streakView) <= index(earliest);
+  el.streakNext.disabled = index(streakView) >= index(current);
+  el.streakGrid.replaceChildren(...cells.map((cell) => {
+    const node = document.createElement("span");
+    if (!cell) return node;
+    node.className = "day" + (cell.done ? " is-done" : "") + (cell.today ? " is-today" : "") + (cell.future ? " is-future" : "");
+    node.textContent = String(cell.label);
+    if (cell.done) node.setAttribute("aria-label", `${cell.label}: zi îndeplinită`);
+    return node;
+  }));
+}
+
+function openStreakModal() {
+  if (!userName) {
+    showAuthModal();
+    return;
+  }
+  streakView = null;
+  el.streakModal.hidden = false;
+  renderStreakCalendar();
+  el.streakCloseBtn.focus();
+}
+
+function closeStreakModal() {
+  el.streakModal.hidden = true;
+}
+
+function shiftStreakMonth(delta) {
+  if (!streakView) return;
+  const total = streakView.year * 12 + streakView.month + delta;
+  streakView = { year: Math.floor(total / 12), month: total % 12 };
+  renderStreakCalendar();
 }
 
 async function refreshReadingStreak({ afterWrite = false } = {}) {
@@ -2043,6 +2147,12 @@ el.nextBtn.addEventListener("click", nextPage);
 el.statsBtn.addEventListener("click", renderStats);
 el.reminderBtn.addEventListener("click", openReminderModal);
 el.reminderSaveBtn.addEventListener("click", saveReminder);
+el.streakBtn.addEventListener("click", openStreakModal);
+el.streakCloseBtn.addEventListener("click", closeStreakModal);
+el.streakModal.addEventListener("click", (e) => { if (e.target === el.streakModal) closeStreakModal(); });
+el.streakPrev.addEventListener("click", () => shiftStreakMonth(-1));
+el.streakNext.addEventListener("click", () => shiftStreakMonth(1));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !el.streakModal.hidden) closeStreakModal(); });
 el.reminderCloseBtn.addEventListener("click", closeReminderModal);
 el.reminderModal.addEventListener("click", (e) => { if (e.target === el.reminderModal) closeReminderModal(); });
 
