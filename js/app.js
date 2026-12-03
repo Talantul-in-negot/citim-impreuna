@@ -1300,10 +1300,11 @@ function showWelcomeMessage(name) {
   overlay.className = "welcome-overlay";
   overlay.innerHTML = `
     <section class="welcome-modal" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
-      <div class="welcome-icon">📖</div>
-      <h2 id="welcome-title">Bine ai revenit, ${escapeHtml(name)}!</h2>
-      <p>Domnul să te binecuvanteze!</p>
-      <button class="btn primary" type="button">Continuă</button>
+      <div class="welcome-body">
+        <h2 id="welcome-title">Bine ai revenit, ${escapeHtml(name)}!</h2>
+        <p>Domnul să te binecuvânteze!</p>
+        <button class="btn primary" type="button">Continuă</button>
+      </div>
     </section>`;
   overlay.querySelector("button").addEventListener("click", () => overlay.remove());
   overlay.addEventListener("click", (event) => {
@@ -2241,6 +2242,13 @@ Auth.init((user) => {
 // Nu citește și nu scrie nimic: doar afișează scena, cu zilele de azi.
 function runHiddenDemo() {
   const params = new URLSearchParams(location.search);
+  if (params.get("demo") === "welcome") {
+    setTimeout(() => {
+      hideAuthModal();
+      showWelcomeMessage((params.get("name") || "Mihai").slice(0, 30));
+    }, 1200);
+    return;
+  }
   if (params.get("demo") !== "streak") return;
   const days = Math.min(999, Math.max(7, parseInt(params.get("days"), 10) || 7));
   // după restaurarea sesiunii, care ar închide scena (schimbare de cont)
