@@ -2232,7 +2232,23 @@ Auth.init((user) => {
     await syncSessionFromCloud();
     if (hasReadingCategory()) showWelcomeMessage(userName);
   }
+  runHiddenDemo();
 });
+
+// Adresă ascunsă pentru a vedea scena de streak fără cont și fără date:
+//   …/citim-impreuna/?demo=streak          (7 zile)
+//   …/citim-impreuna/?demo=streak&days=14  (alt număr de zile, 7–999)
+// Nu citește și nu scrie nimic: doar afișează scena, cu zilele de azi.
+function runHiddenDemo() {
+  const params = new URLSearchParams(location.search);
+  if (params.get("demo") !== "streak") return;
+  const days = Math.min(999, Math.max(7, parseInt(params.get("days"), 10) || 7));
+  // după restaurarea sesiunii, care ar închide scena (schimbare de cont)
+  setTimeout(() => {
+    hideAuthModal();
+    showStreakCelebration({ days, reachedOn: readingDayNumber(Date.now()) });
+  }, 1200);
+}
 
 if ("serviceWorker" in navigator) {
   let refreshing = false;
