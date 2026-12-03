@@ -1233,8 +1233,8 @@ footer {
 }
 .sc-bonus {
   margin: 0 0 16px;
-  color: #bfe8c8;
-  font-size: 0.85rem;
+  color: #fff6dd;
+  font-size: 1.15rem;
   font-weight: 700;
   opacity: 0;
   animation: sc-rise 0.7s ease 5.1s forwards;

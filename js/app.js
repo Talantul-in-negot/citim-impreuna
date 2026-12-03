@@ -1272,7 +1272,7 @@ function showStreakCelebration({ days, reachedOn }) {
       <h2 id="sc-title">Felicitări pentru perseverență în citirea Cuvântului!</h2>
       <p class="sc-verse">„${verse.text}”</p>
       <p class="sc-ref">${verse.ref}</p>
-      <p class="sc-bonus">+2.000 de puncte bonus</p>
+      <p class="sc-bonus">+2.000 puncte</p>
       <button class="btn primary sc-continue" type="button">Continuă →</button>
     </section>`;
   overlay.querySelector("button").addEventListener("click", () => overlay.remove());
