@@ -70,6 +70,7 @@ const el = {
   userName: document.getElementById("user-name"),
   logoutBtn: document.getElementById("logout-btn"),
   statsBtn: document.getElementById("stats-btn"),
+  readBtn: document.getElementById("read-btn"),
   reminderBtn: document.getElementById("reminder-btn"),
   streakBtn: document.getElementById("streak-btn"),
   streakCount: document.getElementById("streak-count"),
@@ -2129,6 +2130,7 @@ function launchCelebration(kind) {
 el.checkBtn.addEventListener("click", checkAnswers);
 el.nextBtn.addEventListener("click", nextPage);
 el.statsBtn.addEventListener("click", renderStats);
+el.readBtn.addEventListener("click", renderPage);
 el.reminderBtn.addEventListener("click", openReminderModal);
 el.reminderSaveBtn.addEventListener("click", saveReminder);
 el.streakBtn.addEventListener("click", openStreakModal);
