@@ -1103,186 +1103,171 @@ footer {
   100% { opacity: 0; transform: translateY(-52vh) scale(1.15); }
 }
 
-/* --- Cununa celor 7 zile (streak complet) --- */
-/* z-index 40: sub canvas-ul de artificii (41), ca scânteile să cadă peste scenă */
-.crown-overlay {
+/* --- Scena de 7 zile la rând --- */
+.sc-overlay {
   position: fixed;
   inset: 0;
   z-index: 40;
   overflow: hidden auto;
-  background: #0d0a24;
+  background: #0a1020;
   animation: milestone-fade 0.4s ease;
 }
-.c-book-bg,
-.c-dawn {
+/* Biblia, întunecată, ca flacăra și textul să se vadă bine peste ea */
+.sc-bg {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: cover;
+  opacity: 0.38;
   pointer-events: none;
 }
-.c-book-bg { object-fit: cover; opacity: 0; animation: c-book 2s ease 3.1s forwards; }
-/* noaptea se luminează de jos, ca un răsărit; centrul rămâne destul de închis pentru text */
-.c-dawn {
-  background: linear-gradient(to top, rgba(255, 170, 60, 0.5), rgba(160, 60, 110, 0.35) 45%, rgba(13, 10, 36, 0.8));
-  opacity: 0;
-  animation: c-appear 2.2s ease 3.4s forwards;
-}
-.c-scene {
-  position: relative;
-  z-index: 1;
-  width: min(100%, 520px);
-  margin: 0 auto;
-  padding: max(16px, env(safe-area-inset-top)) 16px 28px;
-  text-align: center;
-}
-.c-crown { position: relative; height: 106px; }
-/* întâi un șir drept (zilele), apoi arcul cununii */
-.c-star {
-  position: absolute;
-  top: 44px;
-  left: calc(50% + var(--row));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 40px;
-  margin-left: -20px;
-  animation: c-to-crown 1s cubic-bezier(0.3, 0.9, 0.3, 1.2) 3.1s forwards;
-}
-.c-star i {
-  font-style: normal;
-  font-size: 2rem;
-  line-height: 1;
-  color: #4a4670;
-  animation: c-light 0.5s ease var(--delay) forwards;
-}
-.c-star b { font: 700 0.75rem system-ui, sans-serif; color: #cfc8f0; }
-.c-scene h2 {
-  margin: 6px 0 6px;
-  color: #ffd76a;
-  font-size: clamp(1.25rem, 5.4vw, 1.6rem);
-  line-height: 1.3;
-  text-shadow: 0 0 18px rgba(255, 205, 90, 0.8), 0 2px 6px rgba(0, 0, 0, 0.7);
-  opacity: 0;
-  animation: m-verse-in 0.8s ease 3.7s forwards;
-}
-.c-detail {
-  margin: 0 0 10px;
-  color: #fff;
-  font: 600 1rem/1.45 system-ui, sans-serif;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
-  opacity: 0;
-  animation: m-verse-in 0.8s ease 3.9s forwards;
-}
-.c-heart {
-  position: relative;
-  width: min(250px, 68vw);
-  margin: 0 auto 12px;
-  opacity: 0;
-  animation: streak-pop 0.6s ease 4.1s forwards;
-}
-.c-heart svg {
-  display: block;
-  width: 100%;
-  overflow: visible;
-  filter: drop-shadow(0 0 22px rgba(255, 110, 130, 0.75));
-}
-.c-heart-base { fill: url(#c-heart-fill); stroke: #ffd76a; stroke-width: 4; }
-/* Cuvântul strâns în inimă o face să strălucească: lumina din interior, haloul
-   și razele cresc treptat, apoi rămân aprinse și pulsează. */
-.c-heart-light {
-  fill: url(#c-heart-light);
-  stroke: #fff3b8;
-  stroke-width: 2;
-  opacity: calc(var(--glow, 0) * 0.72);
-}
-.c-heart::before,
-.c-heart::after {
+.sc-overlay::before {
   content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  border-radius: 50%;
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(10, 16, 32, 0.9), rgba(10, 16, 32, 0.55) 55%, rgba(10, 16, 32, 0.85));
   pointer-events: none;
-  z-index: -1;
 }
-.c-heart::before {
-  width: 190%;
-  aspect-ratio: 1;
-  background: radial-gradient(closest-side, rgba(255, 252, 225, 0.95), rgba(255, 210, 90, 0.65) 45%, rgba(255, 150, 70, 0.25) 70%, transparent);
-  opacity: calc(var(--glow, 0) * 0.9);
-  transform: translate(-50%, -50%) scale(calc(0.4 + var(--glow, 0) * 0.6));
+.sc-scene {
+  position: relative;
+  width: min(100%, 440px);
+  margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top)) 18px 28px;
+  text-align: center;
+  font-family: system-ui, sans-serif;
 }
-.c-heart::after {
-  width: 250%;
-  aspect-ratio: 1;
-  background: repeating-conic-gradient(rgba(255, 232, 150, 0.7) 0deg 4deg, transparent 4deg 15deg);
-  -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent);
-  mask-image: radial-gradient(closest-side, #000 35%, transparent);
-  opacity: calc(var(--glow, 0) * 0.85);
-  transform: translate(-50%, -50%) scale(calc(0.35 + var(--glow, 0) * 0.65)) rotate(calc(var(--glow, 0) * 25deg));
+.sc-flame { position: relative; width: 96px; height: 120px; margin: 4px auto 0; }
+.sc-flame svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 18px rgba(255, 150, 30, 0.75));
+  transform-origin: 50% 90%;
+  opacity: 0;
+  animation: sc-ignite 0.9s cubic-bezier(0.3, 1.4, 0.4, 1) 0.1s forwards, sc-flicker 1.8s ease-in-out 1s infinite;
 }
-/* contorul a ajuns la capăt: lumina rămâne aprinsă, pulsează și se rotește */
-.crown-overlay.is-full .c-heart::before { animation: c-halo-pulse 2.4s ease-in-out infinite; }
-.crown-overlay.is-full .c-heart::after { animation: c-rays-turn 40s linear infinite; }
-.c-heart svg,
-.c-points { z-index: 1; }
-.c-heart svg { position: relative; }
-.c-points {
+.sc-flame-body { fill: url(#sc-flame-out); }
+.sc-flame-core { fill: url(#sc-flame-in); }
+.sc-spark {
   position: absolute;
-  inset: 0 0 14% 0;
+  left: 50%;
+  top: 10px;
+  width: 6px;
+  height: 6px;
+  margin-left: var(--x);
+  border-radius: 50%;
+  background: #ffd76a;
+  box-shadow: 0 0 8px #ffb02e;
+  opacity: 0;
+  animation: sc-spark 2.2s ease-out var(--d) infinite;
+  animation-delay: calc(0.9s + var(--d));
+}
+.sc-number {
+  margin: 2px 0 0;
+  color: #ff9a1f;
+  font-size: clamp(4rem, 22vw, 5.5rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 24px rgba(255, 150, 30, 0.55);
+  opacity: 0;
+  animation: sc-rise 0.6s ease 0.8s forwards;
+}
+.sc-unit {
+  margin: 2px 0 16px;
+  color: #ffd9a0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  opacity: 0;
+  animation: sc-rise 0.6s ease 0.9s forwards;
+}
+.sc-days {
   display: flex;
-  flex-direction: column;
+  justify-content: center;
+  gap: clamp(6px, 2.4vw, 12px);
+  margin-bottom: 20px;
+}
+.sc-day { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.sc-day b { color: #c9d3ea; font-size: 0.75rem; font-weight: 700; }
+.sc-day i {
+  display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
-  font-family: system-ui, sans-serif;
-  text-shadow: 0 0 6px rgba(90, 20, 0, 0.95), 0 2px 10px rgba(90, 0, 20, 0.9);
+  width: clamp(30px, 9vw, 38px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid rgba(201, 211, 234, 0.4);
+  color: transparent;
+  font-style: normal;
+  font-weight: 800;
+  animation: sc-check 0.45s ease calc(1.7s + var(--i) * 0.3s) forwards;
 }
-.c-count { font-size: clamp(2.1rem, 11vw, 2.9rem); font-weight: 800; font-variant-numeric: tabular-nums; }
-.c-points small { font-size: 0.85rem; font-weight: 700; line-height: 1.3; }
-/* inima „bate" după ce s-a umplut contorul */
-.crown-overlay.is-full .c-heart svg { animation: c-beat 1.4s ease-in-out infinite; }
-.c-verse,
-.c-ref,
-.c-glory,
-.c-continue { opacity: 0; animation: m-verse-in 0.8s ease 5s forwards; }
-.c-verse {
+.sc-scene h2 {
+  margin: 0 0 12px;
+  color: #ffe08a;
+  font-size: clamp(1.25rem, 5.4vw, 1.55rem);
+  line-height: 1.3;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  animation: sc-rise 0.7s ease 3.9s forwards;
+}
+.sc-verse {
   margin: 0 0 6px;
   color: #fff6dd;
-  font-size: 1.2rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.15rem;
   font-style: italic;
   line-height: 1.55;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+  opacity: 0;
+  animation: sc-rise 0.7s ease 4.5s forwards;
 }
-.c-ref { margin: 0 0 12px; color: #ffcf55; font-weight: 700; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85); }
-.c-glory { margin: 0 0 14px; color: #fff; font-size: 1.35rem; font-weight: 800; text-shadow: 0 0 16px rgba(255, 215, 110, 0.9); animation-delay: 6.2s; }
-.c-continue { min-width: 160px; animation-delay: 1.5s; }
+.sc-ref {
+  margin: 0 0 12px;
+  color: #ffcf55;
+  font-weight: 700;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  opacity: 0;
+  animation: sc-rise 0.7s ease 4.5s forwards;
+}
+.sc-bonus {
+  margin: 0 0 16px;
+  color: #bfe8c8;
+  font-size: 0.85rem;
+  font-weight: 700;
+  opacity: 0;
+  animation: sc-rise 0.7s ease 5.1s forwards;
+}
+.sc-continue { min-width: 160px; opacity: 0; animation: sc-rise 0.5s ease 1.5s forwards; }
 
-@keyframes c-light {
-  0% { color: #4a4670; transform: scale(1); }
-  55% { color: #fff3b0; transform: scale(1.6); text-shadow: 0 0 24px #ffd76a; }
-  100% { color: #ffd23f; transform: scale(1); text-shadow: 0 0 14px rgba(255, 210, 63, 0.9); }
+@keyframes sc-ignite {
+  from { opacity: 0; transform: scale(0.2); }
+  to { opacity: 1; transform: scale(1); }
 }
-@keyframes c-to-crown { to { top: var(--cy); left: calc(50% + var(--cx)); } }
-@keyframes c-appear { to { opacity: 1; } }
-@keyframes c-book { to { opacity: 0.42; } }
-@keyframes c-halo-pulse {
-  0%, 100% { opacity: 0.9; transform: translate(-50%, -50%) scale(1); }
-  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+@keyframes sc-flicker {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  30% { transform: scale(1.04, 1.07) rotate(-1.5deg); }
+  60% { transform: scale(0.98, 1.03) rotate(1.5deg); }
 }
-@keyframes c-rays-turn {
-  from { opacity: 0.85; transform: translate(-50%, -50%) rotate(25deg); }
-  to { opacity: 0.85; transform: translate(-50%, -50%) rotate(385deg); }
+@keyframes sc-spark {
+  0% { opacity: 0; transform: translateY(0) scale(0.6); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-46px) scale(1); }
 }
-@keyframes c-beat {
-  0%, 40%, 100% { transform: scale(1); }
-  12% { transform: scale(1.07); }
-  26% { transform: scale(1.02); }
+@keyframes sc-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes sc-check {
+  0% { transform: scale(1); }
+  55% { transform: scale(1.35); background: #ffd23f; border-color: #ffd23f; color: #5a3200; }
+  100% { transform: scale(1); background: #ff9a1f; border-color: #ff9a1f; color: #fff; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .crown-overlay, .crown-overlay * { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .sc-overlay, .sc-overlay * { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .sc-spark { display: none; }
 }
 
 /* Alegerea categoriei, la înscriere și în cont. */
