@@ -91,17 +91,27 @@ function smileSun(ctx, cx, cy, r, t) {
   ctx.restore();
 }
 
-/* Nor stratificat, cu margini neregulate si umbra discreta. */
+/* Nor lung si pufos: mai multe mase rotunjite asezate pe latime (mai inalte la
+   mijloc), cu baza aproape dreapta si margini moi. cw = latimea, ch = inaltimea. */
 function fluffyCloud(ctx, cx, cy, cw, ch, col, alpha) {
+  const n = 10, span = cw * 1.7, base = cy + ch * .6;
+  const puffs = Array.from({ length: n }, (_, i) => {
+    const t = i / (n - 1);
+    const bump = Math.pow(Math.sin(Math.PI * (.08 + .84 * t)), .85);
+    const jitter = .88 + .24 * Math.abs(Math.sin(i * 12.9898));
+    const r = ch * (.34 + .62 * bump) * jitter;
+    return { x: cx + (t - .5) * span, r, y: base - r * .92 };
+  });
   ctx.save(); ctx.globalAlpha = alpha;
-  ctx.shadowColor = 'rgba(52,73,94,.14)'; ctx.shadowBlur = ch * .35; ctx.shadowOffsetY = ch * .16;
-  const cloud = ctx.createLinearGradient(0, cy - ch, 0, cy + ch);
-  cloud.addColorStop(0, col); cloud.addColorStop(1, 'rgba(210,220,226,.78)');
+  ctx.shadowColor = 'rgba(52,73,94,.14)'; ctx.shadowBlur = ch * .4; ctx.shadowOffsetY = ch * .14;
+  const cloud = ctx.createLinearGradient(0, cy - ch, 0, base);
+  cloud.addColorStop(0, col); cloud.addColorStop(.7, col); cloud.addColorStop(1, 'rgba(205,216,224,.85)');
   ctx.fillStyle = cloud;
-  [[0,0,.55],[-.28,.12,.38],[.28,.12,.38],[-.48,.28,.28],[.48,.28,.28],[-.08,.32,.38]]
-    .forEach(([dx, dy, fr]) => {
-      ctx.beginPath(); ctx.arc(cx + dx * cw, cy + dy * ch * 2, fr * ch * 2, 0, Math.PI * 2); ctx.fill();
-    });
+  puffs.forEach(({ x, y, r }) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); });
+  // baza: o banda rotunjita, ca marginea de jos sa fie plata si nu sa aiba bile
+  const bw = span * .98, bh = ch * .34;
+  ctx.beginPath();
+  ctx.ellipse(cx, base - bh * .45, bw / 2, bh / 2, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
 
