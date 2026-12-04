@@ -122,3 +122,36 @@ assert.equal(sandbox.el.streakModal.hidden, true, 'Signing out closes the streak
   assert.equal(split.best, 3, 'The longest run counts consecutive days only');
 }
 console.log('Streak today: pending, duplicate verses, earned, and seven-day rollover passed.');
+
+// Animația zilnică: o dată pe zi, nu peste altă animație, iar scena de 7 zile o înlocuiește.
+{
+  const store = new Map();
+  let shown = 0;
+  let overlayOpen = false;
+  const ctx = {
+    Auth: { getUserId: () => 'user-1' },
+    localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) },
+    document: { querySelector: () => (overlayOpen ? {} : null) },
+    showDailyStreak: () => { shown += 1; },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(source.match(/function maybeShowDailyStreak\([^]*?\n}/)[0], ctx);
+  const status = (day, todayCompleted = true) => ({ day, todayCompleted, days: 3 });
+  ctx.maybeShowDailyStreak(status(100, false));
+  assert.equal(shown, 0, 'No animation until today is completed');
+  ctx.maybeShowDailyStreak(status(100));
+  assert.equal(shown, 1);
+  ctx.maybeShowDailyStreak(status(100));
+  assert.equal(shown, 1, 'Only once per reading day');
+  ctx.maybeShowDailyStreak(status(101), { skip: true });
+  assert.equal(shown, 1, 'The 7-day scene replaces the daily one');
+  ctx.maybeShowDailyStreak(status(101));
+  assert.equal(shown, 1, 'The skipped day is still marked as shown');
+  overlayOpen = true;
+  ctx.maybeShowDailyStreak(status(102));
+  assert.equal(shown, 1, 'Never stacked on top of another animation');
+  overlayOpen = false;
+  ctx.maybeShowDailyStreak(status(103));
+  assert.equal(shown, 2, 'A new day shows it again');
+  console.log('Daily streak animation: once a day, never stacked, 7-day scene supersedes passed.');
+}

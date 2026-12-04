@@ -940,7 +940,8 @@ async function refreshReadingStreak({ afterWrite = false } = {}) {
       readingStreakStatus = calculateReadingStreak(readingData.events, readingData.baselineAt);
       readingStreakDays = readingStreakStatus.days;
       renderReadingStreak();
-      maybeCelebrateStreak(readingStreakStatus);
+      const milestoneShown = maybeCelebrateStreak(readingStreakStatus);
+      if (afterWrite) maybeShowDailyStreak(readingStreakStatus, { skip: milestoneShown });
     } catch {
       // Păstrăm ultima valoare confirmată când rețeaua e offline.
       if (requestedOwner === Auth.getUserId() && readingStreakDays == null) {
@@ -1228,10 +1229,11 @@ function maybeCelebrateStreak(status) {
     // Fără stocare locală, sărbătoarea se poate repeta; mai bine decât deloc.
   }
   showStreakCelebration(milestone);
+  return true;
 }
 
 function closeStreakCelebration() {
-  document.querySelector(".sc-overlay")?.remove();
+  document.querySelectorAll(".sc-overlay, .sd-overlay").forEach((node) => node.remove());
 }
 
 // Scena de 7 zile: flacăra se aprinde peste Biblie, numărul crește, cele 7 zile
@@ -1294,6 +1296,109 @@ function showStreakCelebration({ days, reachedOn }) {
     };
     requestAnimationFrame(tick);
   }, 900);
+}
+
+// Animația zilnică: apare o singură dată pe zi, când se termină primul capitol al
+// zilei. Flacăra gri se aprinde, numărul crește cu 1 și ziua de azi se bifează
+// în rândul ultimelor 7 zile. În ziua în care vine scena de 7 zile, aceasta o înlocuiește.
+function maybeShowDailyStreak(status, { skip = false } = {}) {
+  if (!status?.todayCompleted || status.day == null) return;
+  const key = `citim-streak-day:${Auth.getUserId()}`;
+  try {
+    if (localStorage.getItem(key) === String(status.day)) return;
+    localStorage.setItem(key, String(status.day));
+  } catch {
+    // Fără stocare locală, animația se poate repeta; mai bine decât deloc.
+  }
+  if (skip || document.querySelector(".sc-overlay, .sd-overlay")) return;
+  showDailyStreak(status);
+}
+
+// Poziția zilei de azi în săptămâna curentă spre bonusul de 7 zile (1–7).
+function dailyStreakPosition(days) {
+  return ((Math.max(1, days) - 1) % 7) + 1;
+}
+
+function showDailyStreak({ days, day }) {
+  closeStreakCelebration();
+  const WEEKDAYS = ["Du", "Lu", "Ma", "Mi", "Jo", "Vi", "Sâ"];
+  const position = dailyStreakPosition(days);
+  const start = day - (position - 1);
+  const dots = Array.from({ length: 7 }, (_, i) => {
+    const d = start + i;
+    const state = i < position - 1 ? " is-done" : i === position - 1 ? " is-today" : " is-future";
+    const label = WEEKDAYS[new Date(d * 86400000).getUTCDay()];
+    return `<span class="sd-day${state}"><b>${label}</b><i aria-hidden="true">✓</i></span>`;
+  }).join("");
+  const message = "Menține flacăra aprinsă în fiecare zi!";
+  const overlay = document.createElement("div");
+  overlay.className = "sd-overlay";
+  overlay.innerHTML = `
+    <svg class="sd-defs" width="0" height="0" aria-hidden="true">
+      <defs>
+        <linearGradient id="sd-out" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd23f" /><stop offset="0.5" stop-color="#ff9a1f" /><stop offset="1" stop-color="#f0541a" /></linearGradient>
+        <linearGradient id="sd-in" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c8" /><stop offset="1" stop-color="#ffc13a" /></linearGradient>
+      </defs>
+    </svg>
+    <div class="sd-glow" aria-hidden="true"></div>
+    <div class="sd-shadow" aria-hidden="true"></div>
+    <div class="sd-ring" aria-hidden="true"></div>
+    <div class="sd-hero" aria-hidden="true">
+      <svg viewBox="0 0 120 150"><path fill="url(#sd-out)" d="M62 6C66 34 98 52 98 92c0 30-17 50-38 50S22 122 22 92c0-18 8-30 17-40 2 12 8 20 14 22C48 50 52 26 62 6Z" /><path fill="url(#sd-in)" d="M60 78c3 14 20 24 20 44 0 14-9 22-20 22s-20-8-20-22c0-10 6-16 10-24 2 6 5 9 8 9 0-10 1-20 2-29Z" /></svg>
+    </div>
+    <div class="sd-burst" aria-hidden="true"><span class="sd-trail" style="--x:-46px;--d:0s"></span><span class="sd-trail" style="--x:-20px;--d:0.06s"></span><span class="sd-trail" style="--x:6px;--d:0.02s"></span><span class="sd-trail" style="--x:30px;--d:0.09s"></span><span class="sd-trail" style="--x:52px;--d:0.04s"></span><span class="sd-pop" style="--a:-80deg"></span><span class="sd-pop" style="--a:-48deg"></span><span class="sd-pop" style="--a:-16deg"></span><span class="sd-pop" style="--a:16deg"></span><span class="sd-pop" style="--a:48deg"></span><span class="sd-pop" style="--a:80deg"></span></div>
+    <section class="sd-card" role="dialog" aria-modal="true" aria-label="Streak: ${days} ${days === 1 ? "zi" : "zile"} la rând">
+      <div class="sd-flame" aria-hidden="true">
+        <svg viewBox="0 0 120 150">
+          <path fill="url(#sd-out)" d="M62 6C66 34 98 52 98 92c0 30-17 50-38 50S22 122 22 92c0-18 8-30 17-40 2 12 8 20 14 22C48 50 52 26 62 6Z" />
+          <path fill="url(#sd-in)" d="M60 78c3 14 20 24 20 44 0 14-9 22-20 22s-20-8-20-22c0-10 6-16 10-24 2 6 5 9 8 9 0-10 1-20 2-29Z" />
+        </svg>
+        <span class="sd-spark" style="--x:-30px;--d:0s"></span>
+        <span class="sd-spark" style="--x:4px;--d:0.5s"></span>
+        <span class="sd-spark" style="--x:34px;--d:1s"></span>
+      </div>
+      <p class="sd-number"><span class="sd-count">${Math.max(0, days - 1)}</span></p>
+      <p class="sd-unit">${days === 1 ? "zi" : "zile"} la rând</p>
+      <div class="sd-week">
+        <div class="sd-days" aria-hidden="true">${dots}</div>
+        <p class="sd-msg">${message}</p>
+      </div>
+      <button class="btn primary sd-continue" type="button">Continuă →</button>
+    </section>`;
+  overlay.querySelector("button").addEventListener("click", () => overlay.remove());
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) overlay.remove();
+  });
+  document.body.appendChild(overlay);
+
+  const counter = overlay.querySelector(".sd-count");
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    counter.textContent = String(days);
+    return;
+  }
+  landFlameInCard(overlay);
+  // numărul crește cu 1 când imaginea a apărut (aceeași întârziere ca în CSS)
+  setTimeout(() => {
+    if (!overlay.isConnected) return;
+    counter.textContent = String(days);
+    counter.classList.add("is-bumped");
+  }, 3800);
+}
+
+// La final, flacăra mare zboară exact în locul flăcării de deasupra numărului:
+// calculează deplasarea și scara pentru ultimul cadru al animației sd-hero.
+function landFlameInCard(overlay) {
+  const hero = overlay.querySelector(".sd-hero");
+  const target = overlay.querySelector(".sd-flame svg");
+  if (!hero || !target) return;
+  const box = overlay.getBoundingClientRect();
+  const to = target.getBoundingClientRect();
+  const w = hero.offsetWidth, h = hero.offsetHeight;
+  const fromX = hero.offsetLeft + w * 0.5, fromY = hero.offsetTop + h * 0.94;
+  const toX = to.left - box.left + to.width * 0.5, toY = to.top - box.top + to.height * 0.94;
+  hero.style.setProperty("--to-x", `${toX - fromX}px`);
+  hero.style.setProperty("--to-y", `${toY - fromY}px`);
+  hero.style.setProperty("--to-s", String(to.width / w));
 }
 
 function showWelcomeMessage(name) {
@@ -2248,6 +2353,15 @@ function runHiddenDemo() {
     setTimeout(() => {
       hideAuthModal();
       showWelcomeMessage((params.get("name") || "Mihai").slice(0, 30));
+    }, 1200);
+    return;
+  }
+  if (params.get("demo") === "day") {
+    const days = Math.min(999, Math.max(1, parseInt(params.get("days"), 10) || 5));
+    const day = readingDayNumber(Date.now());
+    setTimeout(() => {
+      hideAuthModal();
+      showDailyStreak({ days, day });
     }, 1200);
     return;
   }
