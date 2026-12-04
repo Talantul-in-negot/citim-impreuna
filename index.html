@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icons/icon.svg" />
-  <link rel="stylesheet" href="css/style.css?v=72" />
+  <link rel="stylesheet" href="css/style.css?v=73" />
 </head>
 <body>
   <canvas id="scene-canvas"></canvas>
@@ -22,7 +22,6 @@
     <div class="header-sub">
       <button class="user-chip" id="user-chip" title="Contul tău">👤 <span id="user-name">…</span></button>
       <button class="icon-btn" id="logout-btn" title="Ieși din cont" hidden>↩</button>
-      <button class="icon-btn reminder-btn" id="reminder-btn" type="button" aria-label="Memento zilnic de citire" title="Setează un memento zilnic de citire">⏰</button>
       <button class="icon-btn" id="read-btn" type="button" aria-label="Înapoi la citire" title="Înapoi la citire">📖</button>
       <button class="icon-btn streak-btn" id="streak-btn" type="button" aria-label="Streakul tău" title="Streakul tău"><span class="streak-flame" aria-hidden="true">🔥</span><span id="streak-count">–</span></button>
       <button class="icon-btn" id="stats-btn" type="button" aria-label="Statistici" title="Statistici">🏆</button>
@@ -150,26 +149,6 @@
     </section>
   </div>
 
-  <div class="modal-backdrop" id="reminder-modal" hidden>
-    <section class="modal reminder-modal" role="dialog" aria-modal="true" aria-labelledby="reminder-title">
-      <h2 id="reminder-title">⏰ Memento de citire</h2>
-      <p class="reminder-copy">Primește un îndemn zilnic să citești capitolul următor.</p>
-      <label class="reminder-toggle">
-        <input type="checkbox" id="reminder-enabled" />
-        <span>Activează mementoul zilnic</span>
-      </label>
-      <label class="reminder-time" for="reminder-time">
-        <span>Ora</span>
-        <input id="reminder-time" type="time" value="15:00" />
-      </label>
-      <p class="reminder-note" id="reminder-note"></p>
-      <div class="reminder-actions">
-        <button class="btn secondary" id="reminder-close-btn">Închide</button>
-        <button class="btn primary" id="reminder-save-btn">Salvează</button>
-      </div>
-    </section>
-  </div>
-
   <div class="modal-backdrop" id="category-modal" hidden>
     <section class="modal category-modal" role="dialog" aria-modal="true" aria-labelledby="category-title">
       <h2 id="category-title">Categoria de vârstă</h2>
@@ -196,7 +175,7 @@
           integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf"></script>
   <script src="js/config.js?v=44"></script>
   <script src="js/auth.js?v=51"></script>
-  <script src="js/scenes.js?v=45"></script>
+  <script src="js/scenes.js?v=46"></script>
   <script src="js/verses-1samuel.js?v=46"></script>
   <script src="js/verses-2samuel.js?v=47"></script>
   <script src="js/verses.js?v=44"></script>
@@ -204,6 +183,6 @@
   <script src="js/reading-path.js?v=1"></script>
   <script src="js/tracker.js?v=59"></script>
   <script src="js/pagination.js?v=1"></script>
-  <script src="js/app.js?v=92"></script>
+  <script src="js/app.js?v=94"></script>
 </body>
 </html>

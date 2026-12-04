@@ -1,15 +1,15 @@
 // Keep these URLs in lock-step with the cache-busted URLs in index.html.
 // CacheStorage matches query strings, so precaching `js/app.js` does not make
 // `js/app.js?v=N` available on a fresh offline install.
-const CACHE = "citim-impreuna-v122";
+const CACHE = "citim-impreuna-v125";
 const ASSETS = [
   ".",
   "index.html",
-  "css/style.css?v=72",
+  "css/style.css?v=73",
   "js/vendor/supabase.min.js?v=1",
   "js/config.js?v=44",
   "js/auth.js?v=51",
-  "js/scenes.js?v=45",
+  "js/scenes.js?v=46",
   "js/verses-1samuel.js?v=46",
   "js/verses-2samuel.js?v=47",
   "js/verses.js?v=44",
@@ -17,7 +17,7 @@ const ASSETS = [
   "js/reading-path.js?v=1",
   "js/tracker.js?v=59",
   "js/pagination.js?v=1",
-  "js/app.js?v=92",
+  "js/app.js?v=94",
   "manifest.webmanifest",
   "icons/icon.svg",
   "media/bible-book.jpg?v=2",
@@ -76,45 +76,4 @@ self.addEventListener("fetch", (event) => {
         return undefined;
       })
   );
-});
-
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  event.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
-      const existing = windows.find((client) => client.url.startsWith(self.location.origin));
-      return existing ? existing.focus() : clients.openWindow("./");
-    })
-  );
-});
-
-// Chromium-based PWAs may wake the service worker through Periodic Background
-// Sync. This is best-effort (the browser controls cadence); the page timer in
-// app.js remains the fallback where this API is unavailable.
-self.addEventListener("periodicsync", (event) => {
-  if (event.tag !== "citim-daily-reminder") return;
-  event.waitUntil((async () => {
-    const enabled = await new Promise((resolve) => {
-      try {
-        const request = indexedDB.open("citim-impreuna-settings", 1);
-        request.onerror = () => resolve(false);
-        request.onupgradeneeded = () => request.result.createObjectStore("settings");
-        request.onsuccess = () => {
-          const db = request.result;
-          const get = db.transaction("settings", "readonly").objectStore("settings").get("daily-reminder");
-          get.onsuccess = () => { resolve(Boolean(get.result?.enabled)); db.close(); };
-          get.onerror = () => { resolve(false); db.close(); };
-        };
-      } catch { resolve(false); }
-    });
-    if (enabled) {
-      await self.registration.showNotification("E timpul pentru citirea de azi 📖", {
-        body: "Deschide Citim împreună și citește următorul capitol.",
-        icon: "icons/icon.svg",
-        badge: "icons/icon.svg",
-        tag: "citim-impreuna-daily-reminder",
-        renotify: true,
-      });
-    }
-  })());
 });
