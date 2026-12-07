@@ -533,14 +533,22 @@ function updateScore(points) {
   const m = Math.floor(score / MILESTONE_STEP);
   if (m > Math.floor(before / MILESTONE_STEP)) {
     // mică pauză, ca mesajul de pagină completată să apuce să se vadă întâi
+    milestonePending = true; // sărbătoarea paginii se retrage în fața ei
     setTimeout(() => showMilestone(m), 900);
   }
 }
+
+// Ordinea sărbătorilor: 7 zile > 1000 de puncte / zi completată > pagină completată.
+// Cea mai mare o înlocuiește pe cea mai mică (efectul de pe canvas dispare, nu se suprapun).
+let milestonePending = false;
 
 // Ecran special la pragul de m×1000 puncte — scenă cinematică: o Biblie
 // deschisă (fotografie reală, licență liberă Pixabay), cu fasciculul de
 // lumină CSS și versetul plutind deasupra ei.
 function showMilestone(m) {
+  milestonePending = false;
+  if (document.querySelector(".sc-overlay")) return; // scena de 7 zile e deasupra
+  stopCelebration();
   const verse = MILESTONE_VERSES[(m - 1) % MILESTONE_VERSES.length];
   const overlay = document.createElement("div");
   overlay.className = "milestone-overlay";
@@ -568,7 +576,9 @@ function showMilestone(m) {
   overlay.querySelector("button").addEventListener("click", () => overlay.remove());
   document.body.appendChild(overlay);
   // artificiile explodează exact când lumina iese din Biblie
-  setTimeout(() => launchCelebration("fireworks"), 1100);
+  setTimeout(() => {
+    if (overlay.isConnected && !document.querySelector(".sc-overlay, .sd-overlay")) launchCelebration("fireworks");
+  }, 1100);
 }
 
 async function syncScoreFromServer() {
@@ -1062,7 +1072,7 @@ function celebrate(bonus) {
       if (owner === Auth.getUserId() && cycle === completedCycle && readingEpistleRevision === revision) showFinal();
     }, 1600);
   }
-  launchCelebration();
+  if (!milestonePending) launchCelebration();
 }
 
 // Sărbătoarea se leagă de ziua în care s-a atins pragul de 7, nu de momentul
@@ -1090,7 +1100,18 @@ function maybeCelebrateStreak(status) {
   return true;
 }
 
+// Oprește efectul de pe canvas (confetti, artificii, baloane…) din clipa asta.
+function stopCelebration() {
+  if (celebrationFrameId !== null) cancelAnimationFrame(celebrationFrameId);
+  celebrationFrameId = null;
+  const canvas = document.getElementById("confetti");
+  canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+}
+
+// Orice scenă de streak înlocuiește sărbătoarea paginii; cea de 7 zile le înlocuiește
+// și pe cele de 1000 de puncte și de zi completată.
 function closeStreakCelebration() {
+  stopCelebration();
   document.querySelectorAll(".sc-overlay, .sd-overlay").forEach((node) => node.remove());
 }
 
@@ -1098,6 +1119,7 @@ function closeStreakCelebration() {
 // se bifează pe rând, apoi apar mesajul, versetul și bonusul.
 function showStreakCelebration({ days, reachedOn }) {
   closeStreakCelebration();
+  document.querySelectorAll(".milestone-overlay").forEach((node) => node.remove());
   const WEEKDAYS = ["Du", "Lu", "Ma", "Mi", "Jo", "Vi", "Sâ"];
   const dots = Array.from({ length: 7 }, (_, i) => {
     // numărul zilei e numărat de la 1970-01-01 UTC, deci ziua săptămânii se citește în UTC
