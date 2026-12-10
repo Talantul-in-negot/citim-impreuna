@@ -425,7 +425,7 @@ const VERSES_1SAMUEL = [
   {
     ref: "1 Samuel 3:21",
     text: "Domnul nu înceta să Se arate în Silo, căci Domnul i Se {0} lui Samuel în Silo prin Cuvântul Domnului.",
-    blanks: [{ answer: "descoperea", options: ["descoperea","arăta","manifesta","operia"] }],
+    blanks: [{ answer: "descoperea", options: ["descoperea","arăta","manifesta","înfățișa"] }],
   },
   {
     ref: "1 Samuel 4:1",
