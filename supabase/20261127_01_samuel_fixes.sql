@@ -1,5 +1,5 @@
 -- GENERAT de scripts/build-samuel-answers.js. Nu modifica manual.
--- Corecturi în 1 și 2 Samuel: 306 versete (186 cu alt cuvânt de completat, restul doar
+-- Corecturi în 1 și 2 Samuel: 306 versete (187 cu alt cuvânt de completat, restul doar
 -- cu alte variante greșite). Răspunsurile și variantele vechi rămân acceptate.
 -- Necesită 20261126_01. Rulează ÎNAINTE de publicarea aplicației. Sigur la rulări repetate.
 begin;
@@ -20,7 +20,7 @@ insert into samuel_fixes_20261127 (verse_ref, answer, choices) values
   ('1 Samuel 4:22', 'Dumnezeu', array['Atotputernicul', 'Dumnezeu', 'Domnul', 'Tatăl']::text[]),
   ('1 Samuel 5:1', 'Asdod', array['Gaza', 'Ecron', 'Gat', 'Asdod']::text[]),
   ('1 Samuel 5:2', 'așezat', array['așezat', 'ridicat', 'înălțat', 'păstrat']::text[]),
-  ('1 Samuel 5:7', 'nu', array['nici', 'nu', 'niciodată', 'mai']::text[]),
+  ('1 Samuel 5:7', 'rămână', array['stea', 'rămână', 'zăbovească', 'locuiască']::text[]),
   ('1 Samuel 5:9', 'apăsat', array['atins', 'cioplit', 'cuprins', 'apăsat']::text[]),
   ('1 Samuel 5:10', 'omoare', array['ucidă', 'omoare', 'piardă', 'nimicească']::text[]),
   ('1 Samuel 6:10', 'alăptau', array['alăptau', 'fătau', 'mugeau', 'gemeau']::text[]),

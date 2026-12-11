@@ -569,8 +569,8 @@ const VERSES_1SAMUEL = [
   },
   {
     ref: "1 Samuel 5:7",
-    text: "Când au văzut că așa stau lucrurile, oamenii din Asdod au zis: „Chivotul Dumnezeului lui Israel să {0} rămână la noi, căci mâna Lui apasă asupra noastră și asupra lui Dagon, dumnezeul nostru.”",
-    blanks: [{ answer: "nu", options: ["nici","nu","niciodată","mai"] }],
+    text: "Când au văzut că așa stau lucrurile, oamenii din Asdod au zis: „Chivotul Dumnezeului lui Israel să nu {0} la noi, căci mâna Lui apasă asupra noastră și asupra lui Dagon, dumnezeul nostru.”",
+    blanks: [{ answer: "rămână", options: ["stea","rămână","zăbovească","locuiască"] }],
   },
   {
     ref: "1 Samuel 5:8",
