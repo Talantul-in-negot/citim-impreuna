@@ -40,6 +40,9 @@ for (const url of referenced) {
 // în bloc la un singur 404, lăsând aplicația fără NICIUN fișier offline).
 for (const url of precached) {
   if (url === "." || url === "./") continue;
+  // ../shared/... vine din alt depozit (shared, pe același site): în CI nu e descărcat lângă acesta,
+  // deci aici nu există pe disc; sincronizarea versiunii cu index.html se verifică mai jos.
+  if (url.startsWith("../")) continue;
   const filePath = path.join(root, url.split("?")[0]);
   if (!fs.existsSync(filePath)) {
     errors.push(`sw.js precache-uiește "${url}", dar fișierul nu există`);
