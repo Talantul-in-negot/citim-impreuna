@@ -1381,6 +1381,7 @@ function updateUserChip() {
   if (passwordFormOwner && passwordFormOwner !== Auth.getUserId()) resetPasswordForm();
   const name = Auth.currentUser();
   el.userName.textContent = name || "Conectează-te";
+  if (window.RobotelNume) window.RobotelNume(name); // titlul ferestrei robotului: „Salut [nume]!”
   el.logoutBtn.hidden = !name;
   renderScore();
   if (!name) {

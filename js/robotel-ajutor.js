@@ -101,12 +101,17 @@
     zona: 'main',
   });
 
+  // „Salut [nume]!” în loc de titlul implicit, cât timp cineva e conectat; app.js îl reapelează la conectare/deconectare
+  const salut = n => Robotel.titlu(n ? 'Salut ' + n + '!' : null);
+  window.RobotelNume = salut;
+  try { salut(typeof Auth !== 'undefined' ? Auth.currentUser() : null); } catch (e) { /* sesiunea se încarcă: app.js îl apelează după */ }
+
   // cât e deschisă o fereastră a aplicației (cont, streak, categorie), robotelul se ascunde, ca să nu acopere butoanele
   const st = document.createElement('style');
   st.textContent = 'body:has(.modal-backdrop:not([hidden])) .mascot,body:has(.modal-backdrop:not([hidden])) .helper-pop{display:none}'
     // antetul ferestrei în mov, ca antetul aplicației
     + '.helper-head{background:var(--accent)}.helper-pop{border-color:var(--accent)}'
-    // butonul „Întreabă” (și celelalte principale) ca „Continuă”: mov, text alb, aceeași umbră
-    + '.helper-pop .btn:not(.sec){background:var(--accent);color:#fff;box-shadow:0 3px 10px rgba(76,58,163,.35)}';
+    // toate butoanele ferestrei (Întreabă, Citește tot capitolul…) ca „Continuă”: mov, text alb, aceeași umbră
+    + '.helper-pop .btn{background:var(--accent);color:#fff;box-shadow:0 3px 10px rgba(76,58,163,.35)}';
   document.head.append(st);
 })();
