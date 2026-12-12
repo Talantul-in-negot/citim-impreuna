@@ -430,7 +430,7 @@ function categoryChangeWarning(categoryId) {
   if (!from || !to || from.epistle === to.epistle) return null;
   const fromName = EPISTLE_NAMES[from.epistle];
   const toName = EPISTLE_NAMES[to.epistle];
-  return `Schimbi epistola din ${fromName} în ${toName}. ${toName} începe de la prima pagină, iar ce ai citit din ${fromName} nu se mai numără pe traseul tău. Punctele câștigate se păstrează, dar versetele pentru care ai primit deja puncte în acest ciclu nu mai aduc puncte a doua oară.`;
+  return `Schimbi epistola din ${fromName} în ${toName}. ${toName} începe de la prima pagină, iar ce ai citit din ${fromName} nu se mai numără pe traseul tău. Punctele câștigate se păstrează, dar versetele pentru care ai primit deja puncte în acest parcurs nu mai aduc puncte a doua oară.`;
 }
 
 function openCategoryModal() {
@@ -1323,7 +1323,7 @@ function nextPage() {
   save();
   renderPage();
   if (skipped > 0) {
-    el.cheer.innerHTML = `<div class="points">Am sărit peste ${skipped} ${skipped === 1 ? "pagină deja citită" : "pagini deja citite"} în acest ciclu.</div>`;
+    el.cheer.innerHTML = `<div class="points">Am sărit peste ${skipped} ${skipped === 1 ? "pagină deja citită" : "pagini deja citite"} în acest parcurs.</div>`;
     el.cheer.hidden = false;
   }
 }
@@ -1624,7 +1624,7 @@ async function syncProgressFromCloud() {
     await Tracker.flush();
     const rejected = Tracker.takeUnseenRejections();
     if (rejected > 0) {
-      showSyncNotice(`${rejected} ${rejected === 1 ? "răspuns vechi nu a mai putut fi salvat" : "răspunsuri vechi nu au mai putut fi salvate"}: progresul tău se schimbase între timp (categorie, ciclu sau pagină, de exemplu pe alt dispozitiv). Au rămas păstrate pe acest dispozitiv, iar progresul a fost reîncărcat de pe server.`);
+      showSyncNotice(`${rejected} ${rejected === 1 ? "răspuns vechi nu a mai putut fi salvat" : "răspunsuri vechi nu au mai putut fi salvate"}: progresul tău se schimbase între timp (categorie, parcurs sau pagină, de exemplu pe alt dispozitiv). Au rămas păstrate pe acest dispozitiv, iar progresul a fost reîncărcat de pe server.`);
     }
     // Nu înlocuim progresul local cu o copie cloud incompletă cât timp există
     // răspunsuri ale contului care încă așteaptă trimiterea.
