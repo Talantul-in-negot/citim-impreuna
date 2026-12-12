@@ -1,6 +1,7 @@
 /* Robotelul (motorul comun din shared/robotel.v2.js, același site, deci permis de CSP).
-   Răspunde DOAR despre folosirea aplicației: puncte, streak, ciclu, categorie, cont.
-   Nu caută în versete și nu dă cuvintele lipsă, ca întrecerea să rămână dreaptă.
+   Răspunde despre folosirea aplicației (puncte, streak, ciclu, categorie, cont) și caută în versete,
+   ca elevii să citească. Versetul se arată cu cuvântul lipsă ascuns (_____), nu îl dă gata completat,
+   ca întrecerea să rămână dreaptă.
    Regulile de aici urmează constantele din app.js (POINTS_PER_VERSE, PAGE_CLEAN_BONUS,
    MILESTONE_STEP) și reading-path.js: dacă le schimbi acolo, schimbă și textul de aici. */
 (function () {
@@ -38,12 +39,62 @@
     [/03|ora 3|trei dimineata|cand incepe ziua|miezul noptii/, null, 'Pentru streak, o zi nouă începe la 03:00, ora României, ca să se numere și cititul de seară târziu.'],
   ];
 
+  // versetele din date (cele din joc), ca text de citit: fără element în pagină și fără buton de salt
+  const ASCUNS = '_____';
+  function versete() {
+    const surse = [];
+    if (typeof VERSES_1SAMUEL !== 'undefined') surse.push(VERSES_1SAMUEL);
+    if (typeof VERSES_2SAMUEL !== 'undefined') surse.push(VERSES_2SAMUEL);
+    if (typeof EPISTLES !== 'undefined') Object.values(EPISTLES).forEach(l => surse.push(l));
+    return surse.flat().map(v => ({
+      term: v.ref,
+      kind: 'Verset',
+      text: v.text.replace(/\{\d+\}/g, ASCUNS),
+      buton: false,
+    }));
+  }
+
+  // „1 Samuel 17” = tot capitolul de citit; „1 Samuel 17:4” = versetul (cu buton pentru tot capitolul).
+  // Motorul ignoră numerele din întrebare, deci referințele se tratează aici; restul merge la răspunsul implicit.
+  let INDEX = null;
+  function indexVersete() {
+    if (INDEX) return INDEX;
+    INDEX = new Map(); // carte normalizată -> { nume, cap: Map(capitol -> [{ vs, text }]) }
+    for (const v of versete()) {
+      const m = v.term.match(/^(.*) (\d+):(\d+)$/);
+      if (!m) continue;
+      const k = Robotel.norm(m[1]);
+      if (!INDEX.has(k)) INDEX.set(k, { nume: m[1], cap: new Map() });
+      const cap = INDEX.get(k).cap, n = +m[2];
+      if (!cap.has(n)) cap.set(n, []);
+      cap.get(n).push({ vs: +m[3], text: v.text });
+    }
+    return INDEX;
+  }
+  function dupaReferinta(q, R) {
+    const m = R.norm(q).match(/^((?:[123] )?[a-z]+) (\d+)(?: (\d+))?$/);
+    const carte = m && indexVersete().get(m[1]);
+    if (!carte) return null;
+    const { h } = R, ch = +m[2], vs = m[3] ? +m[3] : null, lista = carte.cap.get(ch);
+    if (!lista) {
+      const caps = [...carte.cap.keys()];
+      return { gasit: false, noduri: [h('div', { class: 'helper-card' }, h('p', {}, `${carte.nume} are capitolele ${Math.min(...caps)}–${Math.max(...caps)} în aplicație. Capitolul ${ch} nu e aici.`))] };
+    }
+    const verse = vs == null ? lista : lista.filter(x => x.vs === vs);
+    if (!verse.length) return { gasit: false, noduri: [h('div', { class: 'helper-card' }, h('p', {}, `${carte.nume} ${ch} are versetele 1–${lista[lista.length - 1].vs}. Versetul ${vs} nu e aici.`))] };
+    const rand = x => h('p', {}, h('b', { style: 'display:inline' }, x.vs + ' '), x.text);
+    return { gasit: true, noduri: [h('div', { class: 'helper-card' }, h('p', { class: 'helper-kind' }, `${carte.nume} ${ch}${vs == null ? '' : ':' + vs}`), ...verse.map(rand),
+      vs == null ? null : h('button', { type: 'button', class: 'btn sec', onclick: () => R.ask(`${carte.nume} ${ch}`) }, 'Citește tot capitolul'))] };
+  }
+
   Robotel.init({
     titlu: 'Întreabă robotelul',
-    subtitlu: 'Te ajut să folosești aplicația.',
-    salut: 'Salut! Te ajut cu aplicația: puncte, streak, categorie, cont.',
-    negasit: 'Nu știu asta. Întreabă-mă despre puncte, streak, ciclu, categorie sau cont.',
-    nota: 'Răspund doar despre aplicație. Cuvintele lipsă din versete le găsești singur.',
+    subtitlu: 'Te ajut cu aplicația și caut în versete.',
+    salut: 'Salut! Te ajut cu aplicația (puncte, streak, categorie, cont) și caut în versete: scrie un cuvânt sau o referință, de ex. Goliat sau 1 Samuel 17.',
+    negasit: 'Nu am găsit. Încearcă un cuvânt din verset sau întreabă despre puncte, streak, ciclu, categorie sau cont.',
+    nota: 'Caut în versete și în regulile aplicației. Cuvântul lipsă din verset îl găsești singur.',
+    cunostinte: versete,
+    raspunde: (q, R) => dupaReferinta(q, R) || R.implicit(q),
     glosar: G,
     faq: FAQ,
     sinonime: [['streak', 'zile la rand', 'serie'], ['puncte', 'punctaj', 'scor'], ['clasament', 'top']],
