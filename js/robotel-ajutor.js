@@ -105,6 +105,8 @@
   const st = document.createElement('style');
   st.textContent = 'body:has(.modal-backdrop:not([hidden])) .mascot,body:has(.modal-backdrop:not([hidden])) .helper-pop{display:none}'
     // antetul ferestrei în mov, ca antetul aplicației
-    + '.helper-head{background:var(--accent)}.helper-pop{border-color:var(--accent)}';
+    + '.helper-head{background:var(--accent)}.helper-pop{border-color:var(--accent)}'
+    // butonul „Întreabă” (și celelalte principale) ca „Continuă”: mov, text alb, aceeași umbră
+    + '.helper-pop .btn:not(.sec){background:var(--accent);color:#fff;box-shadow:0 3px 10px rgba(76,58,163,.35)}';
   document.head.append(st);
 })();
