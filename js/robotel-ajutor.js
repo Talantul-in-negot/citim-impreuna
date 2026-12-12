@@ -103,6 +103,8 @@
 
   // cât e deschisă o fereastră a aplicației (cont, streak, categorie), robotelul se ascunde, ca să nu acopere butoanele
   const st = document.createElement('style');
-  st.textContent = 'body:has(.modal-backdrop:not([hidden])) .mascot,body:has(.modal-backdrop:not([hidden])) .helper-pop{display:none}';
+  st.textContent = 'body:has(.modal-backdrop:not([hidden])) .mascot,body:has(.modal-backdrop:not([hidden])) .helper-pop{display:none}'
+    // antetul ferestrei în mov, ca antetul aplicației
+    + '.helper-head{background:var(--accent)}.helper-pop{border-color:var(--accent)}';
   document.head.append(st);
 })();
