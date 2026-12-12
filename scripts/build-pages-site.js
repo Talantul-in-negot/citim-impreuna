@@ -36,7 +36,8 @@ function referencedFiles() {
   if (!block) throw new Error('sw.js: nu am găsit lista ASSETS');
   for (const m of block[1].matchAll(/"([^"]+)"/g)) urls.add(m[1]);
   return [...urls]
-    .filter((url) => !/^(https?:)?\/\//.test(url) && !url.startsWith('data:') && !url.startsWith('#') && url !== '.')
+    // ../shared/ (robotelul comun) e publicat de depozitul shared pe același site, nu de aplicația asta
+    .filter((url) => !/^(https?:)?\/\//.test(url) && !url.startsWith('data:') && !url.startsWith('#') && url !== '.' && !url.startsWith('../shared/'))
     .map((url) => url.split('?')[0]);
 }
 
