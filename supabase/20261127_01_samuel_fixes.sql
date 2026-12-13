@@ -55,7 +55,7 @@ insert into samuel_fixes_20261127 (verse_ref, answer, choices) values
   ('1 Samuel 11:12', 'omorâm', array['omorâm', 'pedepsim', 'ucidem', 'judecăm']::text[]),
   ('1 Samuel 11:13', 'izbăvire', array['biruință', 'izbăvire', 'scăpare', 'mântuire']::text[]),
   ('1 Samuel 11:14', 'împărăția', array['legământul', 'domnia', 'împărăția', 'cetatea']::text[]),
-  ('1 Samuel 11:15', 'veselit', array['bucurat', 'înveselit', 'desfătat', 'veselit']::text[]),
+  ('1 Samuel 11:15', 'veselit', array['bucurat', 'mândrit', 'desfătat', 'veselit']::text[]),
   ('1 Samuel 12:3', 'măgarul', array['oaia', 'vaca', 'calul', 'măgarul']::text[]),
   ('1 Samuel 12:5', 'unsul', array['alesul', 'unsul', 'slujitorul', 'robul']::text[]),
   ('1 Samuel 12:6', 'Moise', array['Iosua', 'Iosif', 'Moise', 'Avraam']::text[]),

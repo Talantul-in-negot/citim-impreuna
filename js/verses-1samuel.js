@@ -1240,7 +1240,7 @@ const VERSES_1SAMUEL = [
   {
     ref: "1 Samuel 11:15",
     text: "Tot poporul s-a dus la Ghilgal și l-au pus pe Saul împărat înaintea Domnului, la Ghilgal. Acolo au adus jertfe de mulțumire înaintea Domnului, și Saul și toți oamenii lui Israel s-au {0} foarte mult acolo.",
-    blanks: [{ answer: "veselit", options: ["bucurat","înveselit","desfătat","veselit"] }],
+    blanks: [{ answer: "veselit", options: ["bucurat","mândrit","desfătat","veselit"] }],
   },
   {
     ref: "1 Samuel 12:1",
