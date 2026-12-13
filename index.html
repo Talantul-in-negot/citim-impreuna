@@ -9,22 +9,98 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icons/icon.svg" />
-  <link rel="stylesheet" href="css/style.css?v=73" />
+  <link rel="stylesheet" href="css/style.css?v=74" />
 </head>
 <body>
+  <!-- Desene 3D (SVG): steluță, flacără, cupă, Biblie. Se folosesc cu <svg class="ico"><use href="#i-..."/></svg> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="g-gold-h" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#b36400" /><stop offset="0.25" stop-color="#f4b61a" /><stop offset="0.45" stop-color="#fff0a0" />
+        <stop offset="0.7" stop-color="#efa616" /><stop offset="1" stop-color="#9e5800" />
+      </linearGradient>
+      <linearGradient id="g-gold-v" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff0a0" /><stop offset="0.5" stop-color="#ffc928" /><stop offset="1" stop-color="#d98200" />
+      </linearGradient>
+      <radialGradient id="g-fl-out" cx="0.45" cy="0.72" r="0.7">
+        <stop offset="0" stop-color="#ffd23f" /><stop offset="0.55" stop-color="#ff9a1f" /><stop offset="1" stop-color="#e0401a" />
+      </radialGradient>
+      <linearGradient id="g-fl-in" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fffbe0" /><stop offset="1" stop-color="#ffc13a" />
+      </linearGradient>
+      <linearGradient id="g-fl-shade" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0.55" stop-color="#7a1500" stop-opacity="0" /><stop offset="1" stop-color="#7a1500" stop-opacity="0.45" />
+      </linearGradient>
+      <linearGradient id="g-page-l" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#fffbea" /><stop offset="1" stop-color="#e2d4a8" />
+      </linearGradient>
+      <linearGradient id="g-page-r" x1="1" y1="0" x2="0" y2="0">
+        <stop offset="0" stop-color="#fffbea" /><stop offset="1" stop-color="#e2d4a8" />
+      </linearGradient>
+      <linearGradient id="g-cover" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#9a3128" /><stop offset="1" stop-color="#4a110e" />
+      </linearGradient>
+      <linearGradient id="g-spine" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#000" stop-opacity="0" /><stop offset="0.5" stop-color="#000" stop-opacity="0.38" /><stop offset="1" stop-color="#000" stop-opacity="0" />
+      </linearGradient>
+    </defs>
+
+    <!-- steluță fațetată: fiecare vârf are o jumătate luminată și una în umbră -->
+    <symbol id="i-star" viewBox="0 0 64 64">
+      <g stroke="#c97a00" stroke-width="2.4" stroke-linejoin="round">
+        <path fill="#ffe98a" d="M32 34 24.7 23.9 32 5Z M32 34 39.3 23.9 59.6 25Z M32 34 43.9 37.9 49 57.5Z M32 34 32 46.5 15 57.5Z M32 34 20.1 37.9 4.4 25Z" />
+        <path fill="#f0a419" d="M32 34 32 5 39.3 23.9Z M32 34 59.6 25 43.9 37.9Z M32 34 49 57.5 32 46.5Z M32 34 15 57.5 20.1 37.9Z M32 34 4.4 25 24.7 23.9Z" />
+      </g>
+      <path d="M25 22 31.5 9" stroke="#fffbe0" stroke-width="2.6" stroke-linecap="round" opacity="0.85" fill="none" />
+    </symbol>
+
+    <!-- flacără cu volum: miez luminos, margine mai întunecată, lumină pe stânga -->
+    <symbol id="i-flame" viewBox="0 0 64 64">
+      <g transform="translate(6.8 0.5) scale(0.42)">
+        <path fill="url(#g-fl-out)" d="M62 6C66 34 98 52 98 92c0 30-17 50-38 50S22 122 22 92c0-18 8-30 17-40 2 12 8 20 14 22C48 50 52 26 62 6Z" />
+        <path fill="url(#g-fl-shade)" d="M62 6C66 34 98 52 98 92c0 30-17 50-38 50S22 122 22 92c0-18 8-30 17-40 2 12 8 20 14 22C48 50 52 26 62 6Z" />
+        <path fill="url(#g-fl-in)" d="M60 78c3 14 20 24 20 44 0 14-9 22-20 22s-20-8-20-22c0-10 6-16 10-24 2 6 5 9 8 9 0-10 1-20 2-29Z" />
+        <path d="M43 60c-9 12-14 24-12 40" stroke="#fff" stroke-opacity="0.5" stroke-width="6" stroke-linecap="round" fill="none" />
+      </g>
+    </symbol>
+
+    <!-- cupă de aur cu deschidere, mânere, picior și soclu -->
+    <symbol id="i-trophy" viewBox="0 0 64 64">
+      <path d="M17 12H8c0 11 5 17 12 19M47 12h9c0 11-5 17-12 19" stroke="#c97a00" stroke-width="5.6" stroke-linecap="round" fill="none" />
+      <path d="M17 12H8c0 11 5 17 12 19M47 12h9c0 11-5 17-12 19" stroke="url(#g-gold-v)" stroke-width="3" stroke-linecap="round" fill="none" />
+      <path fill="url(#g-gold-h)" stroke="#a35c00" stroke-width="1.4" stroke-linejoin="round" d="M16 8h32v13c0 11-7 19-16 19S16 32 16 21Z" />
+      <ellipse cx="32" cy="8" rx="16" ry="3.6" fill="#fff0a0" stroke="#a35c00" stroke-width="1.4" />
+      <ellipse cx="32" cy="8.6" rx="12.6" ry="2.4" fill="#b8690a" />
+      <path d="M22 14c-1 8 1 14 5 18" stroke="#fffbe0" stroke-opacity="0.75" stroke-width="3" stroke-linecap="round" fill="none" />
+      <path fill="url(#g-gold-h)" stroke="#a35c00" stroke-width="1.2" stroke-linejoin="round" d="M28 39h8l1.4 9h-10.8Z" />
+      <path fill="url(#g-gold-h)" stroke="#a35c00" stroke-width="1.2" stroke-linejoin="round" d="M19 49.5h26l2 6.5H17Z" />
+      <ellipse cx="32" cy="49.5" rx="13" ry="2.2" fill="#fff0a0" stroke="#a35c00" stroke-width="1" />
+    </symbol>
+
+    <!-- Biblie deschisă: coperți, grosimea paginilor, curbura spre cotor -->
+    <symbol id="i-bible" viewBox="0 0 64 64">
+      <path fill="url(#g-cover)" stroke="#3a0c0a" stroke-width="1.4" stroke-linejoin="round" d="M3 18 32 27 61 18V51L32 60 3 51Z" />
+      <path fill="#d6c796" stroke="#a89560" stroke-width="0.8" stroke-linejoin="round" d="M7 47Q20 45 32 54v4Q20 50 7 52ZM57 47Q44 45 32 54v4Q44 50 57 52Z" />
+      <path fill="url(#g-page-l)" stroke="#b8a46c" stroke-width="1" stroke-linejoin="round" d="M7 13Q20 11 32 19.5V54Q20 45 7 47Z" />
+      <path fill="url(#g-page-r)" stroke="#b8a46c" stroke-width="1" stroke-linejoin="round" d="M57 13Q44 11 32 19.5V54Q44 45 57 47Z" />
+      <path fill="url(#g-spine)" d="M26 17h12v38H26Z" />
+      <path d="M11 20Q20 19 28 25M11 26Q20 25 28 31M11 32Q20 31 28 37M53 20Q44 19 36 25M53 26Q44 25 36 31M53 32Q44 31 36 37" stroke="#b8a46c" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.8" />
+    </symbol>
+  </svg>
+
   <canvas id="scene-canvas"></canvas>
 
   <header>
     <div class="header-top">
-      <h1>📖 Citim împreună</h1>
-      <div class="score-chip" id="score-chip" title="Punctajul tău">⭐ <span id="score">–</span></div>
+      <h1><svg class="ico ico-bible" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-bible"/></svg> Citim împreună</h1>
+      <div class="score-chip" id="score-chip" title="Punctajul tău"><svg class="ico ico-star" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-star"/></svg> <span id="score">–</span></div>
     </div>
     <div class="header-sub">
       <button class="user-chip" id="user-chip" title="Contul tău">👤 <span id="user-name">…</span></button>
       <button class="icon-btn" id="logout-btn" title="Ieși din cont" hidden>↩</button>
-      <button class="icon-btn" id="read-btn" type="button" aria-label="Înapoi la citire" title="Înapoi la citire">📖</button>
-      <button class="icon-btn streak-btn" id="streak-btn" type="button" aria-label="Streakul tău" title="Streakul tău"><span class="streak-flame" aria-hidden="true">🔥</span><span id="streak-count">–</span></button>
-      <button class="icon-btn" id="stats-btn" type="button" aria-label="Statistici" title="Statistici">🏆</button>
+      <button class="icon-btn" id="read-btn" type="button" aria-label="Înapoi la citire" title="Înapoi la citire"><svg class="ico ico-bible" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-bible"/></svg></button>
+      <button class="icon-btn streak-btn" id="streak-btn" type="button" aria-label="Streakul tău" title="Streakul tău"><span class="streak-flame" aria-hidden="true"><svg class="ico ico-flame" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-flame"/></svg></span><span id="streak-count">–</span></button>
+      <button class="icon-btn" id="stats-btn" type="button" aria-label="Statistici" title="Statistici"><svg class="ico ico-trophy" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-trophy"/></svg></button>
     </div>
   </header>
 
@@ -122,7 +198,7 @@
   <div class="modal-backdrop" id="streak-modal" hidden>
     <section class="modal streak-modal" role="dialog" aria-modal="true" aria-labelledby="streak-title">
       <button class="modal-close" id="streak-close-btn" type="button" aria-label="Închide">×</button>
-      <h2 id="streak-title"><span class="streak-flame" aria-hidden="true">🔥</span> Streakul tău</h2>
+      <h2 id="streak-title"><span class="streak-flame" aria-hidden="true"><svg class="ico ico-flame" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-flame"/></svg></span> Streakul tău</h2>
       <p class="streak-headline" id="streak-headline"></p>
       <div class="streak-stars" id="streak-stars" role="img" aria-label="Progresul streakului se încarcă">
         <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
@@ -183,7 +259,7 @@
   <script src="js/reading-path.js?v=1"></script>
   <script src="js/tracker.js?v=59"></script>
   <script src="js/pagination.js?v=1"></script>
-  <script src="js/app.js?v=97"></script>
+  <script src="js/app.js?v=98"></script>
   <script src="../shared/robotel.v2.js?v=9"></script>
   <script src="js/robotel-ajutor.js?v=6"></script>
 </body>

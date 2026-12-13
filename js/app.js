@@ -54,6 +54,11 @@ function chapterMetaForRef(ref) {
 ["ci_daily_reminder_enabled", "ci_daily_reminder_time", "ci_daily_reminder_last_sent"].forEach((key) => localStorage.removeItem(key));
 try { indexedDB.deleteDatabase("citim-impreuna-settings"); } catch { /* nimic de curățat */ }
 
+// Desenele 3D (steluță, flacără, cupă, Biblie) sunt simboluri SVG definite în index.html.
+function icon(name) {
+  return `<svg class="ico ico-${name}" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+}
+
 const el = {
   score: document.getElementById("score"),
   scoreChip: document.getElementById("score-chip"),
@@ -567,7 +572,7 @@ function showMilestone(m) {
       <div class="m-glow"></div>
       ${sparks}
       <div class="m-verse">
-        <h2>⭐ ${m * MILESTONE_STEP} de puncte!</h2>
+        <h2>${icon("star")} ${m * MILESTONE_STEP} de puncte!</h2>
         <p class="milestone-verse">„${verse.text}”</p>
         <p class="milestone-ref">${verse.ref}</p>
         <button class="btn primary">Continuă →</button>
@@ -1358,10 +1363,10 @@ function showFinal() {
   const div = document.createElement("div");
   div.className = "final card";
   div.innerHTML = `
-    <div class="trophy">🏆</div>
+    <div class="trophy">${icon("trophy")}</div>
     <h2>Ai terminat toate cele trei cărți!</h2>
     <p>Următorul parcurs începe din nou cu 1 Samuel.</p>
-    <p>Punctaj total: <strong>⭐ ${score}</strong></p>
+    <p>Punctaj total: <strong>${icon("star")} ${score}</strong></p>
   `;
   const restart = document.createElement("button");
   restart.className = "btn secondary";
@@ -1801,7 +1806,7 @@ function renderStatsFromScores(wrap, scores, myEvents) {
 
   const board = document.createElement("div");
   board.className = "leaderboard";
-  board.innerHTML = "<h3>🏆 Clasament</h3>";
+  board.innerHTML = `<h3>${icon("trophy")} Clasament</h3>`;
   ranking.filter((entry) => entry.points > 0).forEach((entry, i) => {
     const row = document.createElement("div");
     // Rândul propriu se identifică după user_id când e disponibil (precis,

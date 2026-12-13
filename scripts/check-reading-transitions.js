@@ -18,7 +18,7 @@ for (const category of ReadingPath.categories) {
   });
   const context = {
     PAGES:pages, totalPages:pages.length, page:323, cycle:4, score:1234,
-    categorySaving:false, hasReadingCategory:() => true,
+    categorySaving:false, hasReadingCategory:() => true, icon:() => '',
     solvedThisCycle:new Set(Array.from({length:324}, (_, i) => i)),
     correctThisCycle:new Set(common.map(verse => verse.ref)), creditedThisCycle:new Set(),
     save:() => {}, saveSolvedThisCycle:() => {},

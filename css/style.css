@@ -132,6 +132,14 @@ main::before {
   border-radius: 999px;
 }
 
+/* Desene 3D: se dimensionează cu textul din jur și primesc umbră sub ele. */
+.ico {
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: -0.28em;
+  filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.35));
+  overflow: visible;
+}
 .streak-flame { font-size: 1rem; }
 
 /* Butonul de streak din antet: flacăra e stinsă până se termină un capitol azi. */
@@ -539,6 +547,7 @@ select.blank.wrong {
 .final .trophy {
   font-size: 3.4rem;
 }
+.final .trophy .ico { filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.3)); }
 
 .final h2 {
   margin: 8px 0 4px;
