@@ -998,6 +998,8 @@ function checkAnswers() {
   let earned = 0;
   for (const s of selects) {
     const chapter = chapterMetaForRef(s.dataset.ref);
+    // statistici locale (shared/statistici.v1.js): secțiunea = capitolul, întrebarea = cuvântul lipsă din verset
+    if (window.Statistici) Statistici.log("citim-impreuna", { e: "Citim împreună", s: s.dataset.ref.replace(/:\d+.*$/, ""), ok: s.value === s.dataset.answer, q: s.dataset.ref + ": cuvântul lipsă", c: s.dataset.answer, a: s.value });
     Tracker.log({
       user_name: userName || "necunoscut",
       verse_ref: s.dataset.ref,

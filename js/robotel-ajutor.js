@@ -85,6 +85,7 @@
       vs == null ? null : h('button', { type: 'button', class: 'btn sec', onclick: () => R.ask(`${carte.nume} ${ch}`) }, 'Citește tot capitolul'))] };
   }
 
+  if (window.Statistici) Statistici.start({ app: 'citim-impreuna', eticheta: 'Citim împreună', player: false });
   Robotel.init({
     titlu: 'Întreabă robotelul',
     subtitlu: 'Te ajut cu aplicația și caut în versete.',
