@@ -1063,6 +1063,7 @@ function celebrate(bonus) {
   el.cheer.innerHTML = `<div class="big">🎉 ${msg}</div><div class="points">Pagină completată${bonusText}</div>`;
   el.cheer.hidden = false;
   el.checkBtn.hidden = true;
+  document.dispatchEvent(new CustomEvent("robotel:bucurie")); // robotul se bucură
 
   // Cartea e terminată când nu mai rămâne NICIO pagină nerezolvată în ciclu, nu
   // doar când pagina curentă e ultima: progresul reluat (alt dispozitiv,
