@@ -1759,16 +1759,13 @@ async function renderStats() {
 
   wrap.innerHTML = "<p>Se încarcă…</p>";
   try {
-    // Clasamentul vine din tabelul agregat `scores` (un rând/utilizator),
-    // iar panoul personal doar din evenimentele utilizatorului curent — nu
-    // se mai descarcă tot istoricul la fiecare deschidere.
-    const myEvents = await Tracker.fetchUserEvents(userName);
+    // Clasamentul vine din tabelul agregat `scores` (un rând/utilizator).
     const scores = await Tracker.fetchScores();
     if (scores.length === 0) {
       wrap.innerHTML = "<p>Clasamentul nu este disponibil momentan. Încearcă din nou mai târziu.</p>";
       return;
     }
-    renderStatsFromScores(wrap, scores, myEvents);
+    renderStatsFromScores(wrap, scores);
   } catch {
     wrap.innerHTML = "<p>Statisticile au nevoie de internet. Încearcă din nou mai târziu.</p>";
   }
@@ -1792,9 +1789,8 @@ function escapeHtml(value) {
   }[char]));
 }
 
-// Clasament din tabelul agregat `scores` (un rând/utilizator) + panoul personal
-// din evenimentele proprii — singura cale de randare a statisticilor.
-function renderStatsFromScores(wrap, scores, myEvents) {
+// Clasament din tabelul agregat `scores` (un rând/utilizator).
+function renderStatsFromScores(wrap, scores) {
   // Fiecare rând din `scores` e deja unic per user_id (upsert în
   // recalculate_score_for_user) — nu se mai fuzionează după nume normalizat,
   // ca să nu se amestece conturi diferite care întâmplător au același nume
@@ -1820,56 +1816,6 @@ function renderStatsFromScores(wrap, scores, myEvents) {
     board.appendChild(row);
   });
   wrap.appendChild(board);
-  wrap.appendChild(buildMyStatsPanel(myEvents && myEvents.length ? myEvents : null));
-}
-
-// Panoul „Statisticile mele" — doar evenimentele utilizatorului curent.
-function buildMyStatsPanel(myEvents) {
-  const mine = document.createElement("div");
-  mine.className = "stat-user";
-  if (!myEvents) {
-    mine.innerHTML = `<h3>👤 Statisticile mele</h3><p>Nu ai încă activitate înregistrată.</p>`;
-    return mine;
-  }
-  const total = myEvents.length;
-  const correct = myEvents.filter((e) => e.correct).length;
-  const accuracy = Math.round((correct / total) * 100);
-  const distinctVerses = new Set(myEvents.filter((e) => e.correct).map((e) => e.verse_ref)).size;
-  const lastDay = new Date(myEvents[0].created_at).toLocaleDateString("ro-RO", {
-    day: "numeric",
-    month: "short",
-  });
-
-  const mistakes = new Map();
-  for (const e of myEvents) {
-    if (e.correct) continue;
-    if (!mistakes.has(e.verse_ref)) {
-      mistakes.set(e.verse_ref, { count: 0, wrong: new Set(), answer: e.answer });
-    }
-    const m = mistakes.get(e.verse_ref);
-    m.count += 1;
-    m.wrong.add(e.chosen);
-  }
-  const topMistakes = [...mistakes.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 5);
-
-  let html = `
-    <h3>👤 Statisticile mele</h3>
-    <p>Răspunsuri: <strong>${total}</strong> · Corecte: <strong>${correct}</strong> (${accuracy}%)</p>
-    <p>Versete completate: <strong>${distinctVerses}</strong> · Ultima activitate: ${lastDay}</p>
-  `;
-  if (topMistakes.length > 0) {
-    html += `<p class="stat-label">Unde am greșit:</p><ul>`;
-    for (const [ref, m] of topMistakes) {
-      const wrongList = [...m.wrong].map((w) => `„${escapeHtml(w)}”`).join(", ");
-      const label = m.count === 1 ? "greșeală" : "greșeli";
-      html += `<li><strong>${escapeHtml(ref)}</strong> — ${m.count} ${label}: ${wrongList} → corect: „${escapeHtml(m.answer)}”</li>`;
-    }
-    html += `</ul>`;
-  } else {
-    html += `<p class="stat-label">Nicio greșeală — felicitări! 🎉</p>`;
-  }
-  mine.innerHTML = html;
-  return mine;
 }
 
 /* --- Sărbători pe canvas, fără dependențe: confetti, artificii, bule, stele --- */
