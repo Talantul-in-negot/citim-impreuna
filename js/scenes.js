@@ -1093,20 +1093,12 @@ const SceneEngine = (() => {
   function reducedMotion() {
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
-  function weakDevice() {
-    const cores = navigator.hardwareConcurrency, mem = navigator.deviceMemory;
-    return (cores && cores <= 4) || (mem && mem <= 2);
-  }
   // „reduce motion”: fundalul e o imagine fixă, desenată o dată (la momentul în care scena e deja așezată)
   const STATIC_AT_MS = 1500;
-  // 30 de cadre pe secundă sunt de ajuns pentru un fundal lent și țin telefonul mai rece
-  const FRAME_MS = 1000 / 30;
-  let lastDraw = 0;
 
   function resize() {
     if (!canvas) return;
-    // telefoanele slabe (puține nuclee / memorie puțină) desenează la rezoluție 1×
-    const dpr = weakDevice() ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = window.innerWidth; h = window.innerHeight;
     canvas.width = w * dpr; canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1144,8 +1136,6 @@ const SceneEngine = (() => {
   function tick(now) {
     requestAnimationFrame(tick);
     if (reducedMotion()) return;
-    if (now - lastDraw < FRAME_MS - 2) return;
-    lastDraw = now;
     frame(now);
   }
 
