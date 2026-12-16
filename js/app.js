@@ -580,9 +580,9 @@ function showMilestone(m) {
     </div>`;
   overlay.querySelector("button").addEventListener("click", () => overlay.remove());
   document.body.appendChild(overlay);
-  // artificiile explodează exact când lumina iese din Biblie
+  // efectul pe canvas pornește exact când lumina iese din Biblie
   setTimeout(() => {
-    if (overlay.isConnected && !document.querySelector(".sc-overlay, .sd-overlay")) launchCelebration("fireworks");
+    if (overlay.isConnected && !document.querySelector(".sc-overlay, .sd-overlay")) launchCelebration();
   }, 1100);
 }
 
@@ -928,7 +928,11 @@ function retrySync() {
   syncSessionFromCloud();
 }
 
+// Punctele făcute pe pagina curentă (se adună între apăsările pe „Verifică”); se afișează la sărbătoarea paginii.
+let pageEarned = 0;
+
 function renderPage() {
+  pageEarned = 0;
   if (!hasReadingCategory()) {
     el.bookTitle.textContent = "Citim împreună";
     el.progress.textContent = "";
@@ -1029,6 +1033,7 @@ function checkAnswers() {
   const flushPromise = Tracker.flush();
   saveCorrectThisCycle();
   if (earned > 0) updateScore(earned);
+  pageEarned += earned;
 
   if (!el.container.querySelector("select.blank")) {
     let bonus = 0;
@@ -1045,7 +1050,7 @@ function checkAnswers() {
     flushPromise
       .then(() => syncScoreFromServer())
       .then(() => refreshReadingStreak({ afterWrite: true }));
-    celebrate(bonus);
+    celebrate(bonus, pageEarned + bonus);
   }
 }
 
@@ -1057,13 +1062,36 @@ function flashWrong(select, reset) {
   if (reset) select.value = "";
 }
 
-function celebrate(bonus) {
+function chapterOfPage(index) {
+  return PAGES[index][0].ref.replace(/:\d+$/, "");
+}
+
+// Capitolul paginii e terminat când toate paginile lui sunt rezolvate în ciclul curent.
+function isChapterSolved(index) {
+  const chapter = chapterOfPage(index);
+  return PAGES.every((_, i) => chapterOfPage(i) !== chapter || solvedThisCycle.has(i));
+}
+
+// Sărbătoarea de lângă robot (shared/robotel.v2.js): steluța cu punctele paginii sau,
+// la un capitol terminat, Biblia cu „+1 capitol". Primul capitol din zi are scena de streak
+// (steluța zilei), deci nu primește „+1 capitol"; dacă starea streakului nu e încă cunoscută,
+// se alege steluța paginii.
+function pageCelebration(pagePoints) {
+  if (isChapterSolved(page) && readingStreakStatus?.todayCompleted === true) {
+    return { icon: "bible", text: "+1 capitol", mare: true };
+  }
+  return { icon: "star", puncte: pagePoints > 0 ? pagePoints : 0, text: "Pagină completată!" };
+}
+
+function celebrate(bonus, pagePoints = 0) {
   const msg = CHEERS[Math.floor(Math.random() * CHEERS.length)];
   const bonusText = bonus > 0 ? ` (+${bonus} bonus fără greșeli!)` : "";
   el.cheer.innerHTML = `<div class="big">🎉 ${msg}</div><div class="points">Pagină completată${bonusText}</div>`;
   el.cheer.hidden = false;
   el.checkBtn.hidden = true;
-  document.dispatchEvent(new CustomEvent("robotel:bucurie")); // robotul se bucură
+  // robotul se bucură; sărbătoarea de pe pagină se retrage în fața scenelor de 1000 de puncte și de streak
+  const detail = milestonePending || document.querySelector(".sc-overlay, .sd-overlay, .milestone-overlay") ? undefined : pageCelebration(pagePoints);
+  document.dispatchEvent(new CustomEvent("robotel:bucurie", { detail }));
 
   // Cartea e terminată când nu mai rămâne NICIO pagină nerezolvată în ciclu, nu
   // doar când pagina curentă e ultima: progresul reluat (alt dispozitiv,
@@ -1080,7 +1108,6 @@ function celebrate(bonus) {
       if (owner === Auth.getUserId() && cycle === completedCycle && readingEpistleRevision === revision) showFinal();
     }, 1600);
   }
-  if (!milestonePending) launchCelebration();
 }
 
 // Sărbătoarea se leagă de ziua în care s-a atins pragul de 7, nu de momentul
@@ -1821,7 +1848,7 @@ function renderStatsFromScores(wrap, scores) {
 
 /* --- Sărbători pe canvas, fără dependențe: confetti, artificii, bule, stele --- */
 const FX_COLORS = ["#f0b429", "#4c3aa3", "#2e9e5b", "#d64545", "#3e9be0", "#e07be0"];
-const FX_KINDS = ["confetti", "fireworks", "bubbles", "stars", "balloons"];
+const FX_KINDS = ["confetti", "bubbles", "stars"];
 let celebrationFrameId = null;
 
 function fxColor() {
@@ -1881,28 +1908,6 @@ function launchCelebration(kind) {
         });
       }
     }
-  } else if (kind === "fireworks") {
-    // 6-7 explozii mari, decalate, cu dâre luminoase și licărire
-    const bursts = 6 + Math.floor(Math.random() * 2);
-    for (let b = 0; b < bursts; b++) {
-      const cx = W * (0.12 + Math.random() * 0.76);
-      const cy = H * (0.12 + Math.random() * 0.5);
-      const color = fxColor();
-      const delay = b * 340;
-      const sparks = 48;
-      for (let i = 0; i < sparks; i++) {
-        const a = (Math.PI * 2 * i) / sparks + Math.random() * 0.12;
-        const speed = 2.5 + Math.random() * 4.5;
-        pieces.push({
-          x: cx, y: cy, color, delay,
-          vx: Math.cos(a) * speed,
-          vy: Math.sin(a) * speed,
-          r: 2.2 + Math.random() * 2.4,
-          life: 1100 + Math.random() * 600,
-          tw: Math.random() * Math.PI * 2,
-        });
-      }
-    }
   } else if (kind === "bubbles") {
     pieces = Array.from({ length: 60 }, () => ({
       x: Math.random() * W,
@@ -1912,18 +1917,6 @@ function launchCelebration(kind) {
       vy: -(1.5 + Math.random() * 2.5),
       wob: Math.random() * Math.PI * 2,
       wobSpeed: 0.03 + Math.random() * 0.05,
-    }));
-  } else if (kind === "balloons") {
-    // baloane cu aer cald: urcă lin de jos, legănându-se, cu coș și sfori
-    pieces = Array.from({ length: 12 }, () => ({
-      x: Math.random() * W,
-      y: H + 60 + Math.random() * H * 0.35,
-      r: 22 + Math.random() * 18,
-      color: fxColor(),
-      stripe: fxColor(),
-      vy: -(1.2 + Math.random() * 1.6),
-      wob: Math.random() * Math.PI * 2,
-      wobSpeed: 0.015 + Math.random() * 0.02,
     }));
   } else {
     // stars: stele aurii care cad rotindu-se, cu licărire
@@ -1941,21 +1934,17 @@ function launchCelebration(kind) {
   }
 
   // Dâre luminoase: în loc de curățare completă, cadrul vechi doar pălește —
-  // scânteile lasă urme, ca artificiile adevărate. Baloanele nu (s-ar mânji).
-  const FADE = { confetti: 0.32, fireworks: 0.14, bubbles: 0.3, stars: 0.22, balloons: 1 }[kind];
+  // particulele lasă urme.
+  const FADE = { confetti: 0.32, bubbles: 0.3, stars: 0.22 }[kind];
   function fadeFrame() {
-    if (FADE >= 1) {
-      ctx.clearRect(0, 0, W, H);
-    } else {
-      ctx.globalCompositeOperation = "destination-out";
-      ctx.fillStyle = `rgba(0,0,0,${FADE})`;
-      ctx.fillRect(0, 0, W, H);
-      ctx.globalCompositeOperation = "source-over";
-    }
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = `rgba(0,0,0,${FADE})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "source-over";
   }
 
   const start = performance.now();
-  const duration = kind === "balloons" ? 6000 : 3200;
+  const duration = 3200;
   const fadeDuration = 900;
   function frame(now) {
     const t = now - start;
@@ -1974,21 +1963,6 @@ function launchCelebration(kind) {
         ctx.fillStyle = p.color;
         ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
         ctx.restore();
-      } else if (kind === "fireworks") {
-        const age = t - p.delay;
-        if (age < 0 || age > p.life) continue;
-        p.x += p.vx; p.y += p.vy; p.vy += 0.05;
-        p.tw += 0.35;
-        // licărire + halou luminos în jurul fiecărei scântei
-        ctx.globalAlpha = (1 - age / p.life) * (0.7 + Math.sin(p.tw) * 0.3);
-        ctx.shadowBlur = 14;
-        ctx.shadowColor = p.color;
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.globalAlpha = 1;
       } else if (kind === "bubbles") {
         p.y += p.vy;
         p.wob += p.wobSpeed;
@@ -2008,39 +1982,6 @@ function launchCelebration(kind) {
         ctx.fillStyle = "#ffffff";
         ctx.fill();
         ctx.globalAlpha = 1;
-      } else if (kind === "balloons") {
-        p.y += p.vy;
-        p.wob += p.wobSpeed;
-        const x = p.x + Math.sin(p.wob) * 18;
-        const r = p.r;
-        // anvelopa (formă de picătură) cu o dungă verticală colorată
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(x, p.y, r, Math.PI * 0.85, Math.PI * 0.15, false);
-        ctx.quadraticCurveTo(x + r * 0.5, p.y + r * 0.9, x + r * 0.28, p.y + r * 1.15);
-        ctx.lineTo(x - r * 0.28, p.y + r * 1.15);
-        ctx.quadraticCurveTo(x - r * 0.5, p.y + r * 0.9, x - Math.cos(Math.PI * 0.15) * r, p.y + Math.sin(Math.PI * 0.15) * r);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = p.stripe;
-        ctx.beginPath();
-        ctx.ellipse(x, p.y, r * 0.3, r, 0, Math.PI, 0, false);
-        ctx.quadraticCurveTo(x + r * 0.15, p.y + r * 1.05, x + r * 0.1, p.y + r * 1.15);
-        ctx.lineTo(x - r * 0.1, p.y + r * 1.15);
-        ctx.quadraticCurveTo(x - r * 0.15, p.y + r * 1.05, x - r * 0.3, p.y);
-        ctx.closePath();
-        ctx.fill();
-        // sforile și coșul
-        ctx.strokeStyle = "#8a6b3f";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(x - r * 0.24, p.y + r * 1.15);
-        ctx.lineTo(x - r * 0.16, p.y + r * 1.5);
-        ctx.moveTo(x + r * 0.24, p.y + r * 1.15);
-        ctx.lineTo(x + r * 0.16, p.y + r * 1.5);
-        ctx.stroke();
-        ctx.fillStyle = "#a9793f";
-        ctx.fillRect(x - r * 0.2, p.y + r * 1.5, r * 0.4, r * 0.32);
       } else {
         p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.tw += 0.15;
         ctx.save();
@@ -2055,7 +1996,6 @@ function launchCelebration(kind) {
         ctx.globalAlpha = 1;
       }
     }
-    // baloanele urcă lin, au nevoie de mai mult timp să traverseze ecranul
     if (t < duration) {
       celebrationFrameId = requestAnimationFrame(frame);
     } else {
