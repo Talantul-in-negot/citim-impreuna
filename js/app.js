@@ -553,7 +553,6 @@ let milestonePending = false;
 function showMilestone(m) {
   milestonePending = false;
   if (document.querySelector(".sc-overlay")) return; // scena de 7 zile e deasupra
-  stopCelebration();
   const verse = MILESTONE_VERSES[(m - 1) % MILESTONE_VERSES.length];
   const overlay = document.createElement("div");
   overlay.className = "milestone-overlay";
@@ -580,10 +579,6 @@ function showMilestone(m) {
     </div>`;
   overlay.querySelector("button").addEventListener("click", () => overlay.remove());
   document.body.appendChild(overlay);
-  // efectul pe canvas pornește exact când lumina iese din Biblie
-  setTimeout(() => {
-    if (overlay.isConnected && !document.querySelector(".sc-overlay, .sd-overlay")) launchCelebration();
-  }, 1100);
 }
 
 async function syncScoreFromServer() {
@@ -1135,18 +1130,9 @@ function maybeCelebrateStreak(status) {
   return true;
 }
 
-// Oprește efectul de pe canvas (confetti, artificii, baloane…) din clipa asta.
-function stopCelebration() {
-  if (celebrationFrameId !== null) cancelAnimationFrame(celebrationFrameId);
-  celebrationFrameId = null;
-  const canvas = document.getElementById("confetti");
-  canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
-}
-
 // Orice scenă de streak înlocuiește sărbătoarea paginii; cea de 7 zile le înlocuiește
 // și pe cele de 1000 de puncte și de zi completată.
 function closeStreakCelebration() {
-  stopCelebration();
   document.querySelectorAll(".sc-overlay, .sd-overlay").forEach((node) => node.remove());
 }
 
@@ -1844,166 +1830,6 @@ function renderStatsFromScores(wrap, scores) {
     board.appendChild(row);
   });
   wrap.appendChild(board);
-}
-
-/* --- Sărbători pe canvas, fără dependențe: confetti, artificii, bule, stele --- */
-const FX_COLORS = ["#f0b429", "#4c3aa3", "#2e9e5b", "#d64545", "#3e9be0", "#e07be0"];
-const FX_KINDS = ["confetti", "bubbles", "stars"];
-let celebrationFrameId = null;
-
-function fxColor() {
-  return FX_COLORS[Math.floor(Math.random() * FX_COLORS.length)];
-}
-
-function drawStar(ctx, r) {
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const rad = i % 2 === 0 ? r : r * 0.45;
-    const a = (Math.PI / 5) * i - Math.PI / 2;
-    ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
-  }
-  ctx.closePath();
-  ctx.fill();
-}
-
-// kind: unul din FX_KINDS sau omis = ales aleator, ca sărbătoarea să fie
-// mereu o mică surpriză. La final, întregul efect dispare treptat.
-function launchCelebration(kind) {
-  if (celebrationFrameId !== null) cancelAnimationFrame(celebrationFrameId);
-  kind = kind || FX_KINDS[Math.floor(Math.random() * FX_KINDS.length)];
-  const canvas = document.getElementById("confetti");
-  canvas.style.opacity = "1";
-  const ctx = canvas.getContext("2d");
-  const W = (canvas.width = window.innerWidth);
-  const H = (canvas.height = window.innerHeight);
-  let pieces = [];
-
-  if (kind === "confetti") {
-    // ploaie de sus + două „tunuri" din colțurile de jos, trase în arc
-    pieces = Array.from({ length: 110 }, () => ({
-      x: Math.random() * W,
-      y: -20 - Math.random() * H * 0.4,
-      w: 7 + Math.random() * 7,
-      h: 9 + Math.random() * 9,
-      color: fxColor(),
-      vy: 2.5 + Math.random() * 3.5,
-      vx: -1.5 + Math.random() * 3,
-      rot: Math.random() * Math.PI,
-      vrot: -0.12 + Math.random() * 0.24,
-    }));
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 45; i++) {
-        pieces.push({
-          x: side < 0 ? -10 : W + 10,
-          y: H * (0.75 + Math.random() * 0.2),
-          w: 7 + Math.random() * 7,
-          h: 9 + Math.random() * 9,
-          color: fxColor(),
-          // spre interior și în sus, cu gravitație → arc de tun de confetti
-          vx: -side * (4 + Math.random() * 7),
-          vy: -(7 + Math.random() * 6),
-          rot: Math.random() * Math.PI,
-          vrot: -0.2 + Math.random() * 0.4,
-          gravity: 0.22,
-        });
-      }
-    }
-  } else if (kind === "bubbles") {
-    pieces = Array.from({ length: 60 }, () => ({
-      x: Math.random() * W,
-      y: H + 20 + Math.random() * H * 0.5,
-      r: 8 + Math.random() * 18,
-      color: fxColor(),
-      vy: -(1.5 + Math.random() * 2.5),
-      wob: Math.random() * Math.PI * 2,
-      wobSpeed: 0.03 + Math.random() * 0.05,
-    }));
-  } else {
-    // stars: stele aurii care cad rotindu-se, cu licărire
-    pieces = Array.from({ length: 70 }, () => ({
-      x: Math.random() * W,
-      y: -20 - Math.random() * H * 0.5,
-      r: 7 + Math.random() * 9,
-      color: Math.random() < 0.7 ? "#f0b429" : fxColor(),
-      vy: 1.5 + Math.random() * 2.5,
-      vx: -0.8 + Math.random() * 1.6,
-      rot: Math.random() * Math.PI,
-      vrot: -0.06 + Math.random() * 0.12,
-      tw: Math.random() * Math.PI * 2,
-    }));
-  }
-
-  // Dâre luminoase: în loc de curățare completă, cadrul vechi doar pălește —
-  // particulele lasă urme.
-  const FADE = { confetti: 0.32, bubbles: 0.3, stars: 0.22 }[kind];
-  function fadeFrame() {
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.fillStyle = `rgba(0,0,0,${FADE})`;
-    ctx.fillRect(0, 0, W, H);
-    ctx.globalCompositeOperation = "source-over";
-  }
-
-  const start = performance.now();
-  const duration = 3200;
-  const fadeDuration = 900;
-  function frame(now) {
-    const t = now - start;
-    // Opacitatea canvas-ului estompează și dârele deja desenate, nu doar
-    // particulele noi. Smoothstep face începutul și sfârșitul tranziției line.
-    const fadeProgress = Math.max(0, Math.min(1, (t - duration + fadeDuration) / fadeDuration));
-    canvas.style.opacity = String(1 - fadeProgress * fadeProgress * (3 - 2 * fadeProgress));
-    fadeFrame();
-    for (const p of pieces) {
-      if (kind === "confetti") {
-        p.x += p.vx; p.y += p.vy; p.rot += p.vrot;
-        if (p.gravity) p.vy += p.gravity;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.fillStyle = p.color;
-        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-        ctx.restore();
-      } else if (kind === "bubbles") {
-        p.y += p.vy;
-        p.wob += p.wobSpeed;
-        const x = p.x + Math.sin(p.wob) * 12;
-        ctx.globalAlpha = 0.65;
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = p.color;
-        ctx.strokeStyle = p.color;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(x, p.y, p.r, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-        // mic reflex de lumină, ca o bulă adevărată
-        ctx.beginPath();
-        ctx.arc(x - p.r * 0.35, p.y - p.r * 0.35, p.r * 0.2, 0, Math.PI * 2);
-        ctx.fillStyle = "#ffffff";
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      } else {
-        p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.tw += 0.15;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.globalAlpha = 0.65 + Math.sin(p.tw) * 0.35;
-        ctx.shadowBlur = 12;
-        ctx.shadowColor = p.color;
-        ctx.fillStyle = p.color;
-        drawStar(ctx, p.r);
-        ctx.restore();
-        ctx.globalAlpha = 1;
-      }
-    }
-    if (t < duration) {
-      celebrationFrameId = requestAnimationFrame(frame);
-    } else {
-      ctx.clearRect(0, 0, W, H);
-      celebrationFrameId = null;
-    }
-  }
-  celebrationFrameId = requestAnimationFrame(frame);
 }
 
 /* --- Inițializare --- */
