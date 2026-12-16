@@ -1798,7 +1798,7 @@ function renderStatsFromScores(wrap, scores) {
   // afișat (ex. sergiu@citim.app și sergiu@test.com, ambele "Sergiu").
   const myUserId = typeof Auth !== "undefined" && Auth.getUserId ? Auth.getUserId() : null;
   const ranking = scores
-    .map((s) => ({ userId: s.user_id || null, name: displayName(s.user_name), points: s.points || 0 }))
+    .map((s) => ({ userId: s.user_id || null, name: displayName(s.user_name), points: s.points || 0, today: Number(s.points_today) || 0 }))
     .sort((a, b) => b.points - a.points);
 
   wrap.innerHTML = "";
@@ -1813,7 +1813,7 @@ function renderStatsFromScores(wrap, scores) {
     // trimite user_id, recade pe potrivirea după nume (comportamentul vechi).
     const isMe = entry.userId ? entry.userId === myUserId : entry.name === userName;
     row.className = "leaderboard-row" + (isMe ? " me" : "");
-    row.innerHTML = `<span class="rank">${i + 1}</span><span class="who">${escapeHtml(entry.name)}</span><span class="pts">${entry.points} pct</span>`;
+    row.innerHTML = `<span class="rank">${i + 1}</span><span class="who">${escapeHtml(entry.name)}</span><span class="today" title="Puncte făcute azi">${entry.today > 0 ? "+" + entry.today + " azi" : ""}</span><span class="pts">${entry.points} pct</span>`;
     board.appendChild(row);
   });
   wrap.appendChild(board);

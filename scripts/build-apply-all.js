@@ -45,6 +45,7 @@ const FILES = [
   "20261125_01_epistle_options.sql",
   "20261126_01_epistle_curated_answers.sql",
   "20261127_01_samuel_fixes.sql",
+  "20261216_01_points_today.sql",
 ];
 
 function main() {

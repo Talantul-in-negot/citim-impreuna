@@ -794,7 +794,17 @@ select.blank.wrong {
   flex: 1;
 }
 
+.leaderboard-row .today {
+  min-width: 4.2em;
+  text-align: right;
+  color: #8a6d1f;
+  font-size: .85em;
+  font-weight: 700;
+}
+
 .leaderboard-row .pts {
+  min-width: 6.4em;
+  text-align: right;
   color: var(--good);
   font-weight: 700;
 }
