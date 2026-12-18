@@ -30,6 +30,18 @@ const FlashcardArt = (() => {
     bones: '<path d="M14 22a5 5 0 1 1 6-8l30 30a5 5 0 1 1 8 6 5 5 0 1 1-6-8L16 22z" fill="#f2ead2"/><path d="M50 22a5 5 0 1 0-6-8L14 44a5 5 0 1 0-8 6 5 5 0 1 0 6 8l32-30z" fill="#e8dfc3"/><circle cx="32" cy="32" r="7" fill="#f2ead2"/>',
     arrow: '<path d="M4 24h38V10l20 22-20 22V40H4z" fill="#d9503a"/>',
     pin: '<path d="M32 62C18 44 12 36 12 26a20 20 0 0 1 40 0c0 10-6 18-20 36z" fill="#d9503a"/><circle cx="32" cy="26" r="8" fill="#fff"/>',
+    harp: '<path d="M16 58V12c20-6 34 2 34 18 0 10-8 18-14 28z" fill="#b8793a"/><path d="M24 20v34M30 18v32M36 20v26M42 26v16" stroke="#f3e3b0" stroke-width="1.6"/>',
+    heart: '<path d="M32 56C10 40 6 28 10 20a12 12 0 0 1 22 2 12 12 0 0 1 22-2c4 8 0 20-22 36z" fill="#d9503a"/>',
+    scroll: '<rect x="14" y="10" width="36" height="44" rx="3" fill="#f2e6c2"/><path d="M20 20h24M20 28h24M20 36h24M20 44h16"/><ellipse cx="14" cy="32" rx="3" ry="22" fill="#d9b86a"/><ellipse cx="50" cy="32" rx="3" ry="22" fill="#d9b86a"/>',
+    bread: '<ellipse cx="32" cy="38" rx="26" ry="16" fill="#d9a05b"/><path d="M18 32l6 8M30 28l6 10M42 30l6 8"/>',
+    sheep: '<circle cx="28" cy="34" r="16" fill="#f4f1ea"/><circle cx="16" cy="30" r="9" fill="#f4f1ea"/><circle cx="40" cy="30" r="9" fill="#f4f1ea"/><ellipse cx="50" cy="30" rx="8" ry="7" fill="#5a4630"/><path d="M20 48v10M36 48v10"/>',
+    shield: '<path d="M12 10h40v22c0 14-10 22-20 26C22 54 12 46 12 32z" fill="#4f7cc4"/><path d="M32 16v36M18 28h28" stroke="#e3b341" stroke-width="4"/>',
+    spear: '<path d="M10 58L48 14" stroke="#8a5a2b" stroke-width="3"/><path d="M44 6l14 4-4 14-10-6z" fill="#c9ced4"/>',
+    cup: '<path d="M16 16h32l-4 22a12 12 0 0 1-24 0z" fill="#e3b341"/><path d="M32 42v10M22 56h20"/><path d="M48 20h6a6 6 0 0 1 0 14h-8"/>',
+    sling: '<path d="M10 52c8-30 28-40 42-36" stroke="#8a5a2b" stroke-width="2.5"/><ellipse cx="30" cy="38" rx="8" ry="6" fill="#d9c9a6"/><circle cx="44" cy="22" r="6" fill="#8d8d8d"/>',
+    star: '<path d="M32 6l7 18 19 2-14 13 5 19-17-10-17 10 5-19L6 26l19-2z" fill="#f2c94c"/>',
+    hand: '<path d="M18 58V30l-4-10a3 3 0 0 1 6-2l4 8V12a3 3 0 0 1 6 0v16V8a3 3 0 0 1 6 0v20V12a3 3 0 0 1 6 0v22l4-6a3 3 0 0 1 5 3l-8 20c-2 6-6 9-12 9z" fill="#f0c8a0"/>',
+    book: '<path d="M8 14c10-4 18-4 24 2 6-6 14-6 24-2v38c-10-4-18-4-24 2-6-6-14-6-24-2z" fill="#f2e6c2"/><path d="M32 16v38M14 24c6-2 10-2 14 0M14 32c6-2 10-2 14 0M36 24c4-2 8-2 14 0M36 32c4-2 8-2 14 0"/>',
   };
 
   // [formă, x, y, scară] — fiecare întrebare e o mică scenă.
@@ -107,13 +119,13 @@ const FlashcardArt = (() => {
     "geografie-10-6": S(["tomb", 0, 6, .8], ["bones", 30, 26, .6]),
   };
 
-  function svgFor(id) {
-    const scene = G[id];
+  function svgFor(id, own) {
+    const scene = own || G[id];
     if (!scene) return null;
     const water = scene.some(([n]) => n === "wave");
     const sky = '<rect x="-60" y="-4" width="184" height="72" fill="#e3f2fb"/>';
     const ground = water ? "" : '<path d="M-60 50q40-12 92-2t92-6v26H-60z" fill="#ecd9a6"/><path d="M-60 58q50-8 92 0t92-4v14H-60z" fill="#dcc48a"/>';
-    const body = scene.map(([name, x, y, s]) =>
+    const body = scene.filter(([name]) => P[name]).map(([name, x, y, s]) =>
       `<g transform="translate(${x} ${y}) scale(${s})" stroke-width="${(1 / s).toFixed(1)}">${P[name]}</g>`).join("");
     return sky + ground + body;
   }

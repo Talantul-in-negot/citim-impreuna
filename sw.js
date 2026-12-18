@@ -1,7 +1,7 @@
 // Keep these URLs in lock-step with the cache-busted URLs in index.html.
 // CacheStorage matches query strings, so precaching `js/app.js` does not make
 // `js/app.js?v=N` available on a fresh offline install.
-const CACHE = "citim-impreuna-v177";
+const CACHE = "citim-impreuna-v179";
 const ASSETS = [
   ".",
   "index.html",
@@ -17,8 +17,9 @@ const ASSETS = [
   "js/reading-path.js?v=1",
   "js/tracker.js?v=59",
   "js/pagination.js?v=1",
-  "js/flashcard-art.js?v=4",
-  "js/flashcards.js?v=15",
+  "js/flashcard-art.js?v=5",
+  "js/flashcard-data.js?v=1",
+  "js/flashcards.js?v=17",
   "js/app.js?v=109",
   "../shared/statistici.v1.js?v=9",
   "../shared/robotel.v2.js?v=16",

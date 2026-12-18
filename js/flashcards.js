@@ -23,7 +23,7 @@ const Flashcards = (() => {
         "Accepta legământ doar cu prețul ochiului drept.",
         "Unde a fugit David după ce Mical l-a ajutat să scape de Saul?",
         "Ce localitate era lângă Naiot?",
-        "Unde locuia preotul Abimelec?" ],
+        "Unde locuia preotul Ahimelec?" ],
       a: [["La Naiot", "1 Samuel 19:18"], ["La Secu", "1 Samuel 19:22"], ["Nahaș", "1 Samuel 11:2"],
           ["La Samuel, la Rama", "1 Samuel 19:18"], ["Rama", "1 Samuel 19:18"], ["La Nob", "1 Samuel 21:1"]] },
     { q: [
@@ -34,7 +34,7 @@ const Flashcards = (() => {
         "Unde locuia Abinadab?",
         "Ce înseamnă Eben-Ezer?" ],
       a: [["În Bet-Șemeș", "1 Samuel 6:14"], ["Asdod, Gaza, Ascalon, Gat, Ecron", "1 Samuel 6:17"],
-          ["Că s-au uitat în chivot", "1 Samuel 6:9"], ["a, b", "1 Samuel 6:18"],
+          ["Că s-au uitat în chivot", "1 Samuel 6:19"], ["a, b", "1 Samuel 6:18"],
           ["În Chiriat-Iearim", "1 Samuel 7:1"], ["Piatră de ajutor", "1 Samuel 7:12"]] },
     { q: [
         "I s-a spus lui Saul că va fi întâmpinat la … de trei oameni suindu-se la Dumnezeu, în Betel.",
@@ -45,7 +45,7 @@ const Flashcards = (() => {
         "Saul stătea sub rodiul din …?" ],
       a: [["La stejarul din Tabor", "1 Samuel 10:3"], ["Saul lui Samuel", "1 Samuel 9:18"],
           ["Iabesul din Galaad", "1 Samuel 11:1"], ["La Mitpa", "1 Samuel 10:17"],
-          ["La Ghibea", "1 Samuel 10:26"], ["Migron", "1 Samuel 14:1"]] },
+          ["La Ghibea", "1 Samuel 10:26"], ["Migron", "1 Samuel 14:2"]] },
     { q: [
         "Unde a bătut David 18 mii de edomiți?",
         "Cine s-a mutat din Lodebar la Ierusalim și din ce motiv?",
@@ -61,7 +61,7 @@ const Flashcards = (() => {
         "Ce i-a spus Absalom lui David că vrea să facă la Hebron, și ce a făcut de fapt?",
         "Cine era omul foarte bogat din Mahanaim?",
         "Cine stătea lângă fântâna Roguel și de ce?",
-        "Când pădurea a mâncat mai mult popor decât sabia?",
+        "Când a mâncat pădurea mai mult popor decât sabia?",
         "Unde a zidit David un altar?" ],
       a: [["În pădurea lui Efraim", "2 Samuel 18:6"], ["Că împlinește o juruință – s-a proclamat împărat", "2 Samuel 15:8-10"],
           ["Barzilai", "2 Samuel 19:32"], ["Ionatan și Ahimaaț, ca să nu fie văzuți", "2 Samuel 17:17"],
@@ -114,6 +114,17 @@ const Flashcards = (() => {
     ref: card.a[k][1],
   })));
 
+  // Întrebările suplimentare (js/flashcard-data.js, încărcat cu defer) se adaugă la prima folosire.
+  let extraAdded = false;
+  function cards() {
+    if (!extraAdded) {
+      let extra = typeof FLASHCARD_EXTRA !== "undefined" ? FLASHCARD_EXTRA : null;
+      if (!extra && typeof module !== "undefined") { try { extra = require("./flashcard-data.js"); } catch { extra = null; } }
+      if (extra) { CARDS.push(...extra); extraAdded = true; }
+    }
+    return CARDS;
+  }
+
   // Desen discret din fundalul cartonașului, ales după cuvinte-cheie din
   // întrebare și răspuns. SVG-uri proprii, mici (câțiva KB în total), fără
   // imagini de descărcat; ordinea contează: prima temă care se potrivește câștigă.
@@ -148,7 +159,7 @@ const Flashcards = (() => {
 
   function themeFor(card) {
     if (artMode === 2 && typeof FlashcardArt !== "undefined") {
-      const scene = FlashcardArt.svgFor(card.id);
+      const scene = FlashcardArt.svgFor(card.id, card.scene);
       if (scene) return scene;
     }
     const text = card.question + " " + card.answer;
@@ -253,7 +264,7 @@ const Flashcards = (() => {
 
   // Răspunsul corect + cele două variante greșite ale întrebării, în ordine amestecată.
   function optionsFor(card, rng = Math.random) {
-    return shuffle([card.answer, ...WRONG[card.id]], rng);
+    return shuffle([card.answer, ...(card.wrong || WRONG[card.id])], rng);
   }
 
   function el(tag, cls, text) {
@@ -264,6 +275,17 @@ const Flashcards = (() => {
   }
 
   // ---- greșelile (din jurnalul comun) ----
+  // La întrebările cu variante în enunț („… a. întărite b. fără ziduri c. israelite"),
+  // „a." începe un rând nou, ca să nu rămână la sfârșitul rândului de dinainte.
+  function questionText(text) {
+    const span = el("span", "fc-text");
+    const i = text.search(/\sa\.\s*\S/);
+    // spațiu fix după „a." / „b." / „c.": litera și valoarea ei nu se despart niciodată pe rânduri diferite
+    if (i > 0 && /\sb\.\s*\S/.test(text.slice(i))) span.append(text.slice(0, i), document.createElement("br"), text.slice(i).trim().replace(/(^|\s)([abc])\.\s*/g, "$1$2.\u00A0"));
+    else span.textContent = text;
+    return span;
+  }
+
   const stat = () => (typeof Statistici !== "undefined" && Statistici.rezumat ? Statistici : null);
   const keyOf = (c) => { const S = stat(); return S ? S.norm(S.taie(c.question)).slice(0, 80) : norm(c.question).slice(0, 80); };
   function log(card, chosen) {
@@ -275,7 +297,7 @@ const Flashcards = (() => {
     const S = stat();
     if (!S) return [];
     const wrong = new Map(S.rezumat(APP).deReluat.filter((g) => !g.r).map((g) => [g.k, g]));
-    return CARDS.filter((c) => wrong.has(keyOf(c))).sort((a, b) => wrong.get(keyOf(b)).t - wrong.get(keyOf(a)).t);
+    return cards().filter((c) => wrong.has(keyOf(c))).sort((a, b) => wrong.get(keyOf(b)).t - wrong.get(keyOf(a)).t);
   }
 
   // ---- istoricul greșelilor: din toate timpurile, doar se adaugă ----
@@ -312,7 +334,7 @@ const Flashcards = (() => {
   function loadSession() {
     try {
       const o = JSON.parse(localStorage.getItem(SAVE_KEY));
-      if (o && Array.isArray(o.order) && o.order.length && o.i >= 0 && o.i < o.order.length && o.order.every((id) => CARDS.some((c) => c.id === id))) return o;
+      if (o && Array.isArray(o.order) && o.order.length && o.i >= 0 && o.i < o.order.length && o.order.every((id) => cards().some((c) => c.id === id))) return o;
     } catch { /* fără sesiune salvată */ }
     return null;
   }
@@ -327,7 +349,7 @@ const Flashcards = (() => {
       if (list.length) session = { mode: "mistakes", order: shuffle(list).map((c) => c.id), i: 0, ok: 0 };
     }
     session = session || loadSession() || newAll();
-    function newAll() { return { mode: "all", order: shuffle(CARDS).map((c) => c.id), i: 0, ok: 0 }; }
+    function newAll() { return { mode: "all", order: shuffle(cards()).map((c) => c.id), i: 0, ok: 0 }; }
 
     const wrap = el("section", "card flashcards");
     const counter = el("p", "fc-counter");
@@ -380,7 +402,7 @@ const Flashcards = (() => {
         const box = el("div", "fc-day");
         box.append(el("h4", "fc-day-title", `${when} · ${d.items.length} ${d.items.length === 1 ? "greșeală" : "greșeli"}`));
         for (const x of d.items) {
-          const c = CARDS.find((k) => k.id === x.id);
+          const c = cards().find((k) => k.id === x.id);
           if (!c) continue;
           const t = new Date(x.t), row = el("div", "fc-hist-row");
           row.append(el("b", "", c.question), el("span", "fc-hist-bad", `Ai ales: ${x.a}`),
@@ -426,9 +448,9 @@ const Flashcards = (() => {
 
     function draw() {
       if (session.i >= session.order.length) { finish(); return; }
-      const c = CARDS.find((x) => x.id === session.order[session.i]);
+      const c = cards().find((x) => x.id === session.order[session.i]);
       const art = themeFor(c);
-      card.replaceChildren(drawing(art), el("span", "fc-text", c.question));
+      card.replaceChildren(drawing(art), questionText(c.question));
       feedback.textContent = "";
       feedback.className = "fc-feedback";
       next.hidden = false;
@@ -469,7 +491,7 @@ const Flashcards = (() => {
     if (opts.history) showHistory();
   }
 
-  return { MIN_POINTS, CARDS, WRONG, isUnlocked, devUnlock, render, themeFor, optionsFor, mistakes, loadHistory, addHistory, groupByDay, set artMode(v) { artMode = v; }, get artMode() { return artMode; } };
+  return { MIN_POINTS, get CARDS() { return cards(); }, WRONG, isUnlocked, devUnlock, render, themeFor, optionsFor, mistakes, loadHistory, addHistory, groupByDay, set artMode(v) { artMode = v; }, get artMode() { return artMode; } };
 })();
 
 if (typeof module !== "undefined") module.exports = Flashcards;
