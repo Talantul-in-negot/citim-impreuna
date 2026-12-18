@@ -379,7 +379,7 @@ const Flashcards = (() => {
         h.addEventListener("click", showHistory);
         extra.appendChild(h);
       }
-      if (session.i > 0 || session.mode === "mistakes") {
+      if (session.i > 0 || session.mode !== "all") {
         const b = el("button", "btn secondary", "De la început");
         b.type = "button";
         b.addEventListener("click", () => { session = newAll(); clearSession(); draw(); });
@@ -389,6 +389,21 @@ const Flashcards = (() => {
 
     // Istoricul greșelilor, pe zile; înlocuiește temporar conținutul paginii (fără să ștergă nimic).
     const quizNodes = [counter, card, optsBox, feedback, next, extra];
+    // Reia întrebările greșite din istoric (toate, sau doar dintr-o zi). Istoricul rămâne neatins.
+    function replay(items) {
+      const ids = [...new Set(items.map((x) => x.id))].filter((id) => cards().some((c) => c.id === id));
+      if (!ids.length) return;
+      session = { mode: "history", order: shuffle(ids), i: 0, ok: 0 };
+      saveSession(session);
+      wrap.replaceChildren(...quizNodes);
+      draw();
+    }
+    function replayButton(label, items) {
+      const b = el("button", "btn primary fc-replay", label);
+      b.type = "button";
+      b.addEventListener("click", () => replay(items));
+      return b;
+    }
     function showHistory() {
       const list = loadHistory(), days = groupByDay(list);
       const ids = new Set(list.map((x) => x.id));
@@ -396,11 +411,14 @@ const Flashcards = (() => {
       nodes.push(el("p", "fc-counter", list.length
         ? `${list.length} ${list.length === 1 ? "greșeală" : "greșeli"} la ${ids.size} ${ids.size === 1 ? "întrebare" : "întrebări"}. Nu se șterg niciodată.`
         : "Nu ai nicio greșeală înregistrată încă."));
+      if (list.length) nodes.push(replayButton(`Repetă toate greșelile din istoric (${ids.size})`, list));
       for (const d of days) {
         const [y, m, dd] = d.day.split("-").map(Number);
         const when = new Date(y, m - 1, dd).toLocaleDateString("ro-RO", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
         const box = el("div", "fc-day");
         box.append(el("h4", "fc-day-title", `${when} · ${d.items.length} ${d.items.length === 1 ? "greșeală" : "greșeli"}`));
+        const dayIds = new Set(d.items.map((x) => x.id));
+        box.append(replayButton(`Repetă întrebările din această zi (${dayIds.size})`, d.items));
         for (const x of d.items) {
           const c = cards().find((k) => k.id === x.id);
           if (!c) continue;
@@ -425,7 +443,7 @@ const Flashcards = (() => {
       card.replaceChildren(el("span", "fc-text", `Ai terminat! Corecte: ${session.ok} din ${total}.`));
       optsBox.replaceChildren();
       feedback.textContent = m > 0 ? `Mai ai ${m} ${m === 1 ? "întrebare greșită" : "întrebări greșite"} de repetat.` : "Nicio greșeală rămasă. Bravo!";
-      counter.textContent = session.mode === "mistakes" ? "Greșelile mele" : "Toate întrebările";
+      counter.textContent = session.mode === "mistakes" ? "Greșelile mele" : session.mode === "history" ? "Din istoric" : "Toate întrebările";
       next.hidden = true;
       extra.replaceChildren();
       const again = el("button", "btn primary", "Din nou");
@@ -455,7 +473,7 @@ const Flashcards = (() => {
       feedback.className = "fc-feedback";
       next.hidden = false;
       next.style.visibility = "hidden";   // locul butonului e rezervat, ca nimic să nu se mute
-      counter.textContent = `${session.mode === "mistakes" ? "Greșelile mele · " : ""}Întrebarea ${session.i + 1} din ${session.order.length}`;
+      counter.textContent = `${session.mode === "mistakes" ? "Greșelile mele · " : session.mode === "history" ? "Din istoric · " : ""}Întrebarea ${session.i + 1} din ${session.order.length}`;
       optsBox.replaceChildren(...optionsFor(c).map((text) => {
         const b = el("button", "fc-opt", text);
         b.type = "button";
