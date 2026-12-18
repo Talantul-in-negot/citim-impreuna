@@ -85,6 +85,24 @@
       vs == null ? null : h('button', { type: 'button', class: 'btn sec', onclick: () => R.ask(`${carte.nume} ${ch}`) }, 'Citește tot capitolul'))] };
   }
 
+  // „Ce întrebări am greșit?”: doar întrebările cu 3 variante la care ai greșit și nu le-ai corectat încă
+  // (jurnalul vine din Flashcards/Statistici). Apare doar dacă pagina de întrebări e deblocată.
+  function intrebariGresite(q, R) {
+    const b = document.getElementById('cards-btn');
+    if (!b || b.hidden || typeof Flashcards === 'undefined') return null;
+    if (!/(intrebari\w*.*gres\w*|gres\w*.*intrebari\w*)/.test(R.norm(q))) return null;
+    const { h } = R, lista = Flashcards.mistakes();
+    if (!lista.length) return { gasit: true, noduri: [h('div', { class: 'helper-card' }, h('p', {}, 'Nu ai nicio întrebare greșită de repetat. Bravo!'),
+      Flashcards.loadHistory().length ? h('button', { type: 'button', class: 'btn sec', onclick: () => { if (typeof renderCards === 'function') renderCards({ history: true }); } }, 'Istoric greșeli') : null)] };
+    const rand = c => h('p', {}, h('b', { style: 'display:inline' }, c.question), h('br'), 'Corect: ' + c.answer + ' (' + c.ref + ')');
+    return { gasit: true, noduri: [h('div', { class: 'helper-card' },
+      h('p', { class: 'helper-kind' }, lista.length + (lista.length === 1 ? ' întrebare greșită' : ' întrebări greșite')),
+      ...lista.slice(0, 10).map(rand),
+      lista.length > 10 ? h('p', {}, '… și încă ' + (lista.length - 10) + '.') : null,
+      h('button', { type: 'button', class: 'btn sec', onclick: () => { if (typeof renderCards === 'function') renderCards({ mistakesOnly: true }); } }, 'Repetă greșelile'),
+      h('button', { type: 'button', class: 'btn sec', onclick: () => { if (typeof renderCards === 'function') renderCards({ history: true }); } }, 'Istoric greșeli'))] };
+  }
+
   if (window.Statistici) Statistici.start({ app: 'citim-impreuna', eticheta: 'Citim împreună', player: false });
   Robotel.init({
     titlu: 'Întreabă robotelul',
@@ -93,7 +111,7 @@
     negasit: 'Nu am găsit. Încearcă un cuvânt din verset sau întreabă despre puncte, streak, parcurs, categorie sau cont.',
     nota: 'Caut în versete (așa cum sunt în Biblie) și în regulile aplicației.',
     cunostinte: versete,
-    raspunde: (q, R) => dupaReferinta(q, R) || R.implicit(q),
+    raspunde: (q, R) => intrebariGresite(q, R) || dupaReferinta(q, R) || R.implicit(q),
     glosar: G,
     faq: FAQ,
     sinonime: [['parcurs', 'ciclu'], ['streak', 'zile la rand', 'serie'], ['puncte', 'punctaj', 'scor'], ['clasament', 'top']],

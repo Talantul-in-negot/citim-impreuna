@@ -75,6 +75,7 @@ const el = {
   logoutBtn: document.getElementById("logout-btn"),
   statsBtn: document.getElementById("stats-btn"),
   readBtn: document.getElementById("read-btn"),
+  cardsBtn: document.getElementById("cards-btn"),
   streakBtn: document.getElementById("streak-btn"),
   streakCount: document.getElementById("streak-count"),
   streakModal: document.getElementById("streak-modal"),
@@ -521,6 +522,8 @@ function renderScore() {
   const loggedIn = !!userName;
   const ownsScore = loggedIn && Auth.getUserId() === localStorage.getItem(STORAGE_USER);
   el.score.textContent = ownsScore ? score : "–";
+  // Întrebările cu variante se deblochează la 100.000 de puncte.
+  el.cardsBtn.hidden = !((ownsScore || Flashcards.devUnlock()) && Flashcards.isUnlocked(score));
   el.scoreChip.title = loggedIn
     ? (ownsScore ? "Punctajul tău" : "Se încarcă punctajul…")
     : "Conectează-te ca să-ți vezi punctajul";
@@ -1832,11 +1835,29 @@ function renderStatsFromScores(wrap, scores) {
   wrap.appendChild(board);
 }
 
+// Pagina de întrebări; butonul apare doar de la 100.000 de puncte.
+function renderCards(opts) {
+  if (!Flashcards.isUnlocked(score)) return;
+  el.bookTitle.textContent = "";   // pagina e compactă: întrebarea și variantele încap pe ecranul telefonului
+  el.progress.textContent = "";
+  el.cheer.hidden = true;
+  el.checkBtn.hidden = true;
+  el.nextBtn.hidden = true;
+  el.container.innerHTML = "";
+  Flashcards.render(el.container, opts);
+  const back = document.createElement("button");
+  back.className = "btn secondary";
+  back.textContent = "← Înapoi la citire";
+  back.addEventListener("click", renderPage);
+  el.container.appendChild(back);
+}
+
 /* --- Inițializare --- */
 el.checkBtn.addEventListener("click", checkAnswers);
 el.nextBtn.addEventListener("click", nextPage);
 el.statsBtn.addEventListener("click", renderStats);
 el.readBtn.addEventListener("click", renderPage);
+el.cardsBtn.addEventListener("click", () => renderCards());
 el.streakBtn.addEventListener("click", openStreakModal);
 el.streakCloseBtn.addEventListener("click", closeStreakModal);
 el.streakModal.addEventListener("click", (e) => { if (e.target === el.streakModal) closeStreakModal(); });

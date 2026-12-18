@@ -1,0 +1,475 @@
+// Întrebări cu 3 variante de răspuns, deblocate la 100.000 de puncte.
+// Sursa: fișele „Geografie 1A" (întrebări) și „Geografie 1B" (răspunsuri) din
+// docs/. Cardul i din 1A are răspunsurile pe cardul de la aceeași poziție din
+// 1B, întrebarea k ↔ răspunsul k. Variantele greșite sunt alese din răspunsurile
+// celorlalte întrebări. Greșelile se înregistrează în jurnalul comun (Statistici),
+// de unde le poate arăta și robotul; poziția se păstrează ca să continui de unde ai rămas.
+const Flashcards = (() => {
+  const MIN_POINTS = 100000;
+
+  const GEOGRAFIE = [
+    { q: [
+        "Unde și-a înălțat Saul un semn de biruință?",
+        "Cum s-a numit piatra simbol al recunoștinței: „Până aici Domnul ne-a ajutat”?",
+        "Cine a fost uns rege, în mijlocul fraților lui?",
+        "Unde a fost dus capul lui Goliat?",
+        "Cu cine a fost Israel în război la Valea Terebinților?",
+        "De unde era Goliat?" ],
+      a: [["La Carmel", "1 Samuel 15:12"], ["Eben-Ezer", "1 Samuel 7:12"], ["David", "1 Samuel 16:13"],
+          ["La Ierusalim", "1 Samuel 17:54"], ["Filistenii", "1 Samuel 17:2"], ["Din Gat", "1 Samuel 17:4"]] },
+    { q: [
+        "Unde a locuit David după ce a fugit de Saul, ajutat de soția sa Mical?",
+        "Unde se afla fântâna cea mare fără apă?",
+        "Accepta legământ doar cu prețul ochiului drept.",
+        "Unde a fugit David după ce Mical l-a ajutat să scape de Saul?",
+        "Ce localitate era lângă Naiot?",
+        "Unde locuia preotul Abimelec?" ],
+      a: [["La Naiot", "1 Samuel 19:18"], ["La Secu", "1 Samuel 19:22"], ["Nahaș", "1 Samuel 11:2"],
+          ["La Samuel, la Rama", "1 Samuel 19:18"], ["Rama", "1 Samuel 19:18"], ["La Nob", "1 Samuel 21:1"]] },
+    { q: [
+        "Unde se afla câmpul lui Iosua? – locul în care s-au oprit vacile trimise de filisteni.",
+        "Numește cetățile filistene afectate de urgie.",
+        "De ce au fost uciși mulți oameni din Bet-Șemeș?",
+        "Cetățile afectate de urgie erau cetăți: a. întărite b. fără ziduri c. israelite",
+        "Unde locuia Abinadab?",
+        "Ce înseamnă Eben-Ezer?" ],
+      a: [["În Bet-Șemeș", "1 Samuel 6:14"], ["Asdod, Gaza, Ascalon, Gat, Ecron", "1 Samuel 6:17"],
+          ["Că s-au uitat în chivot", "1 Samuel 6:9"], ["a, b", "1 Samuel 6:18"],
+          ["În Chiriat-Iearim", "1 Samuel 7:1"], ["Piatră de ajutor", "1 Samuel 7:12"]] },
+    { q: [
+        "I s-a spus lui Saul că va fi întâmpinat la … de trei oameni suindu-se la Dumnezeu, în Betel.",
+        "Cine și cui a zis: „Arată-mi, te rog, unde este casa văzătorului”?",
+        "Ce cetate a împresurat Nahaș, Amonitul?",
+        "Unde a chemat Samuel poporul, când l-au ales pe Saul împărat?",
+        "Unde își avea Saul reședința?",
+        "Saul stătea sub rodiul din …?" ],
+      a: [["La stejarul din Tabor", "1 Samuel 10:3"], ["Saul lui Samuel", "1 Samuel 9:18"],
+          ["Iabesul din Galaad", "1 Samuel 11:1"], ["La Mitpa", "1 Samuel 10:17"],
+          ["La Ghibea", "1 Samuel 10:26"], ["Migron", "1 Samuel 14:1"]] },
+    { q: [
+        "Unde a bătut David 18 mii de edomiți?",
+        "Cine s-a mutat din Lodebar la Ierusalim și din ce motiv?",
+        "Ce au dus în casa lui Obed-Edom din Gat?",
+        "Peste ce râu a pus David stăpânire?",
+        "Unde locuia Mefiboșet când a fost chemat de David?",
+        "Ce înseamnă Pereț-Uza?" ],
+      a: [["Valea Sării", "2 Samuel 8:13"], ["Mefiboșet, căci mânca la masa împăratului", "2 Samuel 9:13, 5"],
+          ["Chivotul Domnului", "2 Samuel 6:10"], ["Eufrat", "2 Samuel 8:3"],
+          ["La Lodebar", "2 Samuel 9:3"], ["Ruperea lui Uza", "2 Samuel 6:8"]] },
+    { q: [
+        "Unde a avut loc bătălia dintre armata lui David și cea a lui Absalom?",
+        "Ce i-a spus Absalom lui David că vrea să facă la Hebron, și ce a făcut de fapt?",
+        "Cine era omul foarte bogat din Mahanaim?",
+        "Cine stătea lângă fântâna Roguel și de ce?",
+        "Când pădurea a mâncat mai mult popor decât sabia?",
+        "Unde a zidit David un altar?" ],
+      a: [["În pădurea lui Efraim", "2 Samuel 18:6"], ["Că împlinește o juruință – s-a proclamat împărat", "2 Samuel 15:8-10"],
+          ["Barzilai", "2 Samuel 19:32"], ["Ionatan și Ahimaaț, ca să nu fie văzuți", "2 Samuel 17:17"],
+          ["În războiul dintre David și Absalom", "2 Samuel 18:8"], ["În aria lui Ornan", "2 Samuel 24:25"]] },
+    { q: [
+        "Din ce popor erau cei ce au fost pedepsiți împreună cu dumnezeii și domnitorii lor?",
+        "Unde se afla casa Domnului?",
+        "„Tot Israelul, de la … până la …, a cunoscut că Domnul pusese pe Samuel proroc.”",
+        "Din ce loc și până unde au luat filistenii chivotul Domnului?",
+        "Unde locuia familia Anei?",
+        "În ce regiune locuia Elcana?" ],
+      a: [["Filisteni", "1 Samuel 6:5"], ["La Silo", "1 Samuel 1:3"], ["Dan, Beer-Șeba", "1 Samuel 3:20"],
+          ["Din Eben-Ezer la Asdod", "1 Samuel 5:1"], ["Rama", "1 Samuel 1:19"], ["Ramataim-Țofim", "1 Samuel 1:1"]] },
+    { q: [
+        "Unde s-au strâns israeliții, când au scos apă, au vărsat-o înaintea Domnului și au postit?",
+        "Cum se numeau cele două piscuri de stâncă?",
+        "Când a căutat măgărițele, Saul a străbătut țara: a. Șalim b. Șaalișa c. lui Beniamin",
+        "Unde erau judecători fiii lui Samuel?",
+        "Unde își avea Samuel reședința?",
+        "În ce țară și-a dus David părinții?" ],
+      a: [["La Mitpa", "1 Samuel 7:6"], ["Boțeț și Sene", "1 Samuel 14:4"], ["a, b, c", "1 Samuel 9:4"],
+          ["La Beer-Șeba", "1 Samuel 8:2"], ["La Rama", "1 Samuel 7:15"], ["Moab", "1 Samuel 22:3"]] },
+    { q: [
+        "Care cetate este descrisă ca fiind „o cetate liniștită și credincioasă din Israel”?",
+        "Care cetățuie s-a numit „Cetatea lui David”?",
+        "Unde a fost David pus împărat peste casa lui Iuda?",
+        "A fost căpetenia oștirii Hațorului.",
+        "„Munți din … Nici rouă, nici ploaie să nu cadă pe voi!”",
+        "Unde a fost îngropat Asael?" ],
+      a: [["Abel-Bet-Maaca", "2 Samuel 20:19"], ["Sionului", "2 Samuel 5:7, 9"], ["La Hebron", "2 Samuel 2:3, 4"],
+          ["Sisera", "1 Samuel 12:9"], ["Ghilboa", "2 Samuel 1:21"], ["În mormântul tatălui său, la Betleem", "2 Samuel 2:32"]] },
+    { q: [
+        "Unde a fugit Absalom după ce l-a ucis pe fratele său Amnon?",
+        "„Rămâneți la … până vă va crește barba și pe urmă să vă întoarceți.”",
+        "Când fugea de Absalom, David a trecut pârâul …?",
+        "Unde se află „Stâlpul lui Absalom”?",
+        "Cine l-a adus înapoi pe Absalom din Gheșur la Ierusalim?",
+        "Ce au îngropat israeliții la Țela?" ],
+      a: [["În Gheșur", "2 Samuel 13:37"], ["Ierihon", "2 Samuel 10:5"], ["Chedron", "2 Samuel 15:23"],
+          ["În valea împăratului", "2 Samuel 18:18"], ["Ioab", "2 Samuel 14:23"],
+          ["Oasele lui Saul, Ionatan și ale celor 7 fii uciși de gabaoniți", "2 Samuel 21:14"]] },
+  ];
+
+  // Fiecare întrebare devine o pereche (față/verso); cardurile păstrează ordinea fișei.
+  const CARDS = GEOGRAFIE.flatMap((card, c) => card.q.map((question, k) => ({
+    id: `geografie-${c + 1}-${k + 1}`,
+    category: "Geografie",
+    question,
+    answer: card.a[k][0],
+    ref: card.a[k][1],
+  })));
+
+  // Desen discret din fundalul cartonașului, ales după cuvinte-cheie din
+  // întrebare și răspuns. SVG-uri proprii, mici (câțiva KB în total), fără
+  // imagini de descărcat; ordinea contează: prima temă care se potrivește câștigă.
+  const THEMES = [
+    ["chivot", /chivot|Uza|Obed-Edom|Pere[țt]/i,
+      '<rect x="10" y="24" width="44" height="26" rx="3"/><path d="M6 24h52M10 24v-6h44v6M4 34h6M54 34h6M4 42h6M54 42h6"/><path d="M22 14l10-6 10 6" />'],
+    ["lupta", /r[ăa]zboi|b[ăa]t[ăa]li|b[ăa]tut|Goliat|Terebin|sabia|o[șs]tir|Sisera|Ha[țt]or/i,
+      '<path d="M14 50L50 14M44 12h8v8M20 44l-6 6M50 50L14 14M12 12h8M44 44l6 6"/>'],
+    ["mormant", /[îi]ngropat|mormânt|oasele|Țela|Asael/i,
+      '<path d="M18 52V28a14 14 0 0 1 28 0v24zM32 22v16M26 28h12"/><path d="M8 52h48"/>'],
+    ["piatra", /piatr|Eben-Ezer|semn de biruin|St[âa]lp/i,
+      '<path d="M16 52l-4-18 12-14 18 4 10 12-4 16z"/><path d="M24 22l6 14 14 2"/>'],
+    ["apa", /r[âa]u|p[âa]r[âa]u|Chedron|Eufrat|f[âa]nt[âa]n|Secu|Roguel|\bap[ăa]\b/i,
+      '<path d="M8 24q6-8 12 0t12 0 12 0 12 0M8 36q6-8 12 0t12 0 12 0 12 0M8 48q6-8 12 0t12 0 12 0 12 0"/>'],
+    ["munte", /Mun[țt]i|Ghilboa|piscuri|Bo[țt]e[țt]|Sene|Tabor/i,
+      '<path d="M4 52L24 18l10 16 8-10 18 28z"/><path d="M20 26l4 6 4-4"/>'],
+    ["padure", /p[ăa]dur/i,
+      '<path d="M18 50V38M46 50V36M32 50V40M18 38l-10 0 10-18 10 18zM46 36l-10 0 10-18 10 18zM32 40l-8 0 8-14 8 14z"/>'],
+    ["altar", /altar|Ornan|aria\b/i,
+      '<path d="M12 50h40M16 50V34h32v16M24 34c0-8 8-8 4-18 8 4 12 10 8 18"/>'],
+    ["coroana", /rege|[îi]mp[ăa]rat|uns\b|proclamat/i,
+      '<path d="M10 46l-2-24 14 12 10-18 10 18 14-12-2 24zM10 52h44"/>'],
+    ["cetate", /cetat|cet[ăa][țt]|Ierusalim|Sion|Chiriat|Iabes|Abel|Gat\b/i,
+      '<path d="M8 52V22h8v6h8v-6h8v6h8v-6h8v30zM26 52V40a6 6 0 0 1 12 0v12"/>'],
+  ];
+  const PIN = '<path d="M32 58C20 42 14 34 14 25a18 18 0 0 1 36 0c0 9-6 17-18 33z"/><circle cx="32" cy="25" r="7"/>';
+
+  // Varianta 1 = o iconiță după cuvinte-cheie; varianta 2 = scenă proprie pentru
+  // fiecare întrebare (js/flashcard-art.js). Se poate compara din consolă:
+  // Flashcards.artMode = 1.
+  let artMode = 2;
+
+  function themeFor(card) {
+    if (artMode === 2 && typeof FlashcardArt !== "undefined") {
+      const scene = FlashcardArt.svgFor(card.id);
+      if (scene) return scene;
+    }
+    const text = card.question + " " + card.answer;
+    const found = THEMES.find(([, re]) => re.test(text));
+    return found ? found[2] : PIN;
+  }
+
+  function drawing(svgInner) {
+    const holder = el("span", "fc-art");
+    holder.setAttribute("aria-hidden", "true");
+    // conținut propriu, constant (nu vine din date introduse de utilizatori)
+    holder.innerHTML = '<svg viewBox="-48 0 160 64" fill="none" stroke="#4a3b2a" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" preserveAspectRatio="xMidYMid slice">' + svgInner + "</svg>";
+    return holder;
+  }
+
+  // Doar pentru test pe telefon: pe adrese locale (localhost, rețeaua de acasă), cu ?intrebari=1
+  // în adresă, pagina se deblochează fără puncte. Pe site-ul publicat nu are niciun efect.
+  function devUnlock() {
+    if (typeof location === "undefined") return false;
+    const local = /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname);
+    return local && /[?&]intrebari=1(&|$)/.test(location.search);
+  }
+  function isUnlocked(points) { return Number(points) >= MIN_POINTS || devUnlock(); }
+
+  const APP = "citim-intrebari";   // jurnalul de răspunsuri din Statistici
+  const SAVE_KEY = "citim:intrebari:sesiune";
+  const norm = (t) => String(t == null ? "" : t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  // Două variante greșite, scrise de mână pentru fiecare întrebare: de același fel cu
+  // răspunsul corect (cetate la cetate, persoană la persoană) și verosimile, dar
+  // care nu sunt și ele răspunsuri bune. Întrebările cu a/b/c au variante proprii.
+  const WRONG = {
+    "geografie-1-1": ["La Mitpa", "La Ghilboa"],
+    "geografie-1-2": ["Peniel", "Bochim"],
+    "geografie-1-3": ["Ionatan", "Eliab"],
+    "geografie-1-4": ["La Hebron", "La Gat"],
+    "geografie-1-5": ["Amaleciții", "Amoniții"],
+    "geografie-1-6": ["Din Ecron", "Din Asdod"],
+    "geografie-2-1": ["La Adulam", "La Keila"],
+    "geografie-2-2": ["La Mitpa", "La Ghilgal"],
+    "geografie-2-3": ["Hanun", "Agag"],
+    "geografie-2-4": ["La Ionatan, la Ghibea", "La Ioab, la Hebron"],
+    "geografie-2-5": ["Betel", "Mitpa"],
+    "geografie-2-6": ["La Silo", "La Gabaon"],
+    "geografie-3-1": ["În Chiriat-Iearim", "În Ecron"],
+    "geografie-3-2": ["Asdod, Gaza, Betel, Gat, Ecron", "Asdod, Hebron, Ascalon, Gat, Ecron"],
+    "geografie-3-3": ["Că au atins chivotul", "Că n-au adus jertfă"],
+    "geografie-3-4": ["b, c", "a, c"],
+    "geografie-3-5": ["În Bet-Șemeș", "La Silo"],
+    "geografie-3-6": ["Piatra legământului", "Piatra mărturiei"],
+    "geografie-4-1": ["La stejarul din Mamre", "La stejarul din Betel"],
+    "geografie-4-2": ["Samuel lui Saul", "Ionatan lui David"],
+    "geografie-4-3": ["Ramot din Galaad", "Ghibea lui Beniamin"],
+    "geografie-4-4": ["La Ghilgal", "La Betel"],
+    "geografie-4-5": ["La Rama", "La Hebron"],
+    "geografie-4-6": ["Betel", "Mihmaș"],
+    "geografie-5-1": ["Valea Terebinților", "Valea Refaimilor"],
+    "geografie-5-2": ["Mefiboșet, căci s-a certat cu Țiba", "Țiba, căci mânca la masa împăratului"],
+    "geografie-5-3": ["Cortul întâlnirii", "Efodul"],
+    "geografie-5-4": ["Iordan", "Nil"],
+    "geografie-5-5": ["La Ghibea", "La Betleem"],
+    "geografie-5-6": ["Piatra lui Uza", "Mormântul lui Uza"],
+    "geografie-6-1": ["În pădurea Hereț", "În pădurea Libanului"],
+    "geografie-6-2": ["Că aduce o jertfă – a pus la cale moartea lui Ioab", "Că vizitează mormântul tatălui său – a adunat o oaste"],
+    "geografie-6-3": ["Șobi", "Machir"],
+    "geografie-6-4": ["Ioab și Abișai, ca să nu fie văzuți", "Țadoc și Abiatar, ca să nu fie văzuți"],
+    "geografie-6-5": ["În războiul dintre Saul și David", "În războiul dintre David și filisteni"],
+    "geografie-6-6": ["În aria lui Boaz", "La Silo"],
+    "geografie-7-1": ["Amoniți", "Edomiți"],
+    "geografie-7-2": ["La Nob", "La Betel"],
+    "geografie-7-3": ["Dan, Hebron", "Betel, Beer-Șeba"],
+    "geografie-7-4": ["Din Silo la Ecron", "Din Mitpa la Gat"],
+    "geografie-7-5": ["Silo", "Betel"],
+    "geografie-7-6": ["Ramot-Galaad", "Ramat-Lehi"],
+    "geografie-8-1": ["La Ghilgal", "La Betel"],
+    "geografie-8-2": ["Ghibea și Migron", "Șen și Mitpa"],
+    "geografie-8-3": ["a, b", "b, c"],
+    "geografie-8-4": ["La Rama", "La Betel"],
+    "geografie-8-5": ["La Ghilgal", "La Silo"],
+    "geografie-8-6": ["Amon", "Edom"],
+    "geografie-9-1": ["Gabaon", "Chiriat-Iearim"],
+    "geografie-9-2": ["Mahanaimului", "Ierihonului"],
+    "geografie-9-3": ["La Ierusalim", "La Ghilgal"],
+    "geografie-9-4": ["Abner", "Ioab"],
+    "geografie-9-5": ["Carmel", "Tabor"],
+    "geografie-9-6": ["În mormântul lui Saul, la Ghibea", "La Hebron, lângă Abner"],
+    "geografie-10-1": ["În Betleem", "În Moab"],
+    "geografie-10-2": ["Hebron", "Ghilgal"],
+    "geografie-10-3": ["Iordan", "Arnon"],
+    "geografie-10-4": ["În valea Refaimilor", "În valea Terebinților"],
+    "geografie-10-5": ["Abner", "Abișai"],
+    "geografie-10-6": ["Oasele lui Abner și Asael", "Oasele lui Absalom și ale celor 3 fii"],
+  };
+
+  function shuffle(list, rng = Math.random) {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  // Răspunsul corect + cele două variante greșite ale întrebării, în ordine amestecată.
+  function optionsFor(card, rng = Math.random) {
+    return shuffle([card.answer, ...WRONG[card.id]], rng);
+  }
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  // ---- greșelile (din jurnalul comun) ----
+  const stat = () => (typeof Statistici !== "undefined" && Statistici.rezumat ? Statistici : null);
+  const keyOf = (c) => { const S = stat(); return S ? S.norm(S.taie(c.question)).slice(0, 80) : norm(c.question).slice(0, 80); };
+  function log(card, chosen) {
+    const S = stat();
+    if (S) S.log(APP, { e: "Întrebări", s: card.category, ok: chosen === card.answer, q: card.question, c: card.answer, a: chosen });
+  }
+  // întrebările greșite și necorectate încă, cele mai recente primele
+  function mistakes() {
+    const S = stat();
+    if (!S) return [];
+    const wrong = new Map(S.rezumat(APP).deReluat.filter((g) => !g.r).map((g) => [g.k, g]));
+    return CARDS.filter((c) => wrong.has(keyOf(c))).sort((a, b) => wrong.get(keyOf(b)).t - wrong.get(keyOf(a)).t);
+  }
+
+  // ---- istoricul greșelilor: din toate timpurile, doar se adaugă ----
+  // Spre deosebire de lista „de repetat” (din care o întrebare dispare când o știi), aici nu se șterge nimic:
+  // o greșeală rămâne chiar dacă ai corectat-o între timp, iar o greșeală nouă se adaugă la sfârșit.
+  const HIST_KEY = "citim:intrebari:istoric";
+  function loadHistory() {
+    try {
+      const list = JSON.parse(localStorage.getItem(HIST_KEY));
+      if (Array.isArray(list)) return list.filter((x) => x && Number.isFinite(x.t) && typeof x.id === "string" && typeof x.a === "string");
+    } catch { /* fără istoric salvat */ }
+    return [];
+  }
+  function addHistory(card, chosen, now = Date.now()) {
+    const list = loadHistory();
+    list.push({ t: now, id: card.id, a: chosen });
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(list)); } catch { /* fără stocare: doar în sesiune */ }
+    return list;
+  }
+  const pad = (n) => String(n).padStart(2, "0");
+  const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  // [{ day: "2026-12-18", items: [{t,id,a}, …] }, …], zilele cele mai noi primele, iar în zi cele mai noi primele
+  function groupByDay(list) {
+    const days = new Map();
+    for (const x of list.slice().sort((p, q) => q.t - p.t)) {
+      const k = dayKey(x.t);
+      if (!days.has(k)) days.set(k, []);
+      days.get(k).push(x);
+    }
+    return [...days].map(([day, items]) => ({ day, items }));
+  }
+
+  // ---- poziția: continui de unde ai rămas ----
+  function loadSession() {
+    try {
+      const o = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (o && Array.isArray(o.order) && o.order.length && o.i >= 0 && o.i < o.order.length && o.order.every((id) => CARDS.some((c) => c.id === id))) return o;
+    } catch { /* fără sesiune salvată */ }
+    return null;
+  }
+  function saveSession(o) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(o)); } catch { /* fără stocare: doar în sesiune */ } }
+  function clearSession() { try { localStorage.removeItem(SAVE_KEY); } catch { /* nimic */ } }
+
+  // Desenează pagina de întrebări în `host`. Totul textContent (fără HTML).
+  function render(host, opts = {}) {
+    let session = null;
+    if (opts.mistakesOnly) {
+      const list = mistakes();
+      if (list.length) session = { mode: "mistakes", order: shuffle(list).map((c) => c.id), i: 0, ok: 0 };
+    }
+    session = session || loadSession() || newAll();
+    function newAll() { return { mode: "all", order: shuffle(CARDS).map((c) => c.id), i: 0, ok: 0 }; }
+
+    const wrap = el("section", "card flashcards");
+    const counter = el("p", "fc-counter");
+    counter.setAttribute("aria-live", "polite");
+    const card = el("div", "fc-face fc-front fc-card");
+    const optsBox = el("div", "fc-opts");
+    const feedback = el("p", "fc-feedback");
+    feedback.setAttribute("aria-live", "polite");
+    const next = el("button", "btn primary", "Următoarea ›");
+    next.type = "button";
+    const extra = el("div", "fc-extra");
+    wrap.append(counter, card, optsBox, feedback, next, extra);
+    host.appendChild(wrap);
+
+    function drawExtra() {
+      extra.replaceChildren();
+      const m = mistakes().length;
+      if (m > 0 && session.mode !== "mistakes") {
+        const b = el("button", "btn secondary", `Greșelile mele (${m})`);
+        b.type = "button";
+        b.addEventListener("click", () => { session = { mode: "mistakes", order: shuffle(mistakes()).map((c) => c.id), i: 0, ok: 0 }; saveSession(session); draw(); });
+        extra.appendChild(b);
+      }
+      if (loadHistory().length) {
+        const h = el("button", "btn secondary", "Istoric greșeli");
+        h.type = "button";
+        h.addEventListener("click", showHistory);
+        extra.appendChild(h);
+      }
+      if (session.i > 0 || session.mode === "mistakes") {
+        const b = el("button", "btn secondary", "De la început");
+        b.type = "button";
+        b.addEventListener("click", () => { session = newAll(); clearSession(); draw(); });
+        extra.appendChild(b);
+      }
+    }
+
+    // Istoricul greșelilor, pe zile; înlocuiește temporar conținutul paginii (fără să ștergă nimic).
+    const quizNodes = [counter, card, optsBox, feedback, next, extra];
+    function showHistory() {
+      const list = loadHistory(), days = groupByDay(list);
+      const ids = new Set(list.map((x) => x.id));
+      const nodes = [el("h3", "fc-hist-title", "Greșelile mele din toate timpurile")];
+      nodes.push(el("p", "fc-counter", list.length
+        ? `${list.length} ${list.length === 1 ? "greșeală" : "greșeli"} la ${ids.size} ${ids.size === 1 ? "întrebare" : "întrebări"}. Nu se șterg niciodată.`
+        : "Nu ai nicio greșeală înregistrată încă."));
+      for (const d of days) {
+        const [y, m, dd] = d.day.split("-").map(Number);
+        const when = new Date(y, m - 1, dd).toLocaleDateString("ro-RO", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        const box = el("div", "fc-day");
+        box.append(el("h4", "fc-day-title", `${when} · ${d.items.length} ${d.items.length === 1 ? "greșeală" : "greșeli"}`));
+        for (const x of d.items) {
+          const c = CARDS.find((k) => k.id === x.id);
+          if (!c) continue;
+          const t = new Date(x.t), row = el("div", "fc-hist-row");
+          row.append(el("b", "", c.question), el("span", "fc-hist-bad", `Ai ales: ${x.a}`),
+            el("span", "fc-hist-ok", `Corect: ${c.answer} (${c.ref})`), el("small", "", `${pad(t.getHours())}:${pad(t.getMinutes())}`));
+          box.append(row);
+        }
+        nodes.push(box);
+      }
+      const back = el("button", "btn secondary", "← Înapoi la întrebări");
+      back.type = "button";
+      back.addEventListener("click", () => { wrap.replaceChildren(...quizNodes); draw(); });
+      nodes.push(back);
+      wrap.replaceChildren(...nodes);
+      wrap.scrollIntoView({ block: "start" });
+    }
+
+    function finish() {
+      clearSession();
+      const total = session.order.length, m = mistakes().length;
+      card.replaceChildren(el("span", "fc-text", `Ai terminat! Corecte: ${session.ok} din ${total}.`));
+      optsBox.replaceChildren();
+      feedback.textContent = m > 0 ? `Mai ai ${m} ${m === 1 ? "întrebare greșită" : "întrebări greșite"} de repetat.` : "Nicio greșeală rămasă. Bravo!";
+      counter.textContent = session.mode === "mistakes" ? "Greșelile mele" : "Toate întrebările";
+      next.hidden = true;
+      extra.replaceChildren();
+      const again = el("button", "btn primary", "Din nou");
+      again.type = "button";
+      again.addEventListener("click", () => { session = newAll(); draw(); });
+      extra.appendChild(again);
+      if (loadHistory().length) {
+        const h = el("button", "btn secondary", "Istoric greșeli");
+        h.type = "button";
+        h.addEventListener("click", showHistory);
+        extra.appendChild(h);
+      }
+      if (m > 0) {
+        const b = el("button", "btn secondary", `Greșelile mele (${m})`);
+        b.type = "button";
+        b.addEventListener("click", () => { session = { mode: "mistakes", order: shuffle(mistakes()).map((c) => c.id), i: 0, ok: 0 }; saveSession(session); draw(); });
+        extra.appendChild(b);
+      }
+    }
+
+    function draw() {
+      if (session.i >= session.order.length) { finish(); return; }
+      const c = CARDS.find((x) => x.id === session.order[session.i]);
+      const art = themeFor(c);
+      card.replaceChildren(drawing(art), el("span", "fc-text", c.question));
+      feedback.textContent = "";
+      feedback.className = "fc-feedback";
+      next.hidden = false;
+      next.style.visibility = "hidden";   // locul butonului e rezervat, ca nimic să nu se mute
+      counter.textContent = `${session.mode === "mistakes" ? "Greșelile mele · " : ""}Întrebarea ${session.i + 1} din ${session.order.length}`;
+      optsBox.replaceChildren(...optionsFor(c).map((text) => {
+        const b = el("button", "fc-opt", text);
+        b.type = "button";
+        b.addEventListener("click", () => answer(c, text));
+        return b;
+      }));
+      saveSession(session);
+      drawExtra();
+      // pe telefon, după „Următoarea” întrebarea trebuie să fie în ecran, nu deasupra lui
+      if (wrap.getBoundingClientRect().top < 0) wrap.scrollIntoView({ block: "start" });
+    }
+
+    function answer(c, chosen) {
+      const ok = chosen === c.answer;
+      if (ok) session.ok++;
+      log(c, chosen);
+      if (!ok) addHistory(c, chosen);
+      for (const b of optsBox.children) {
+        b.disabled = true;
+        if (b.textContent === c.answer) b.classList.add("ok");
+        else if (b.textContent === chosen) b.classList.add("bad");
+      }
+      feedback.className = "fc-feedback " + (ok ? "ok" : "bad");
+      feedback.textContent = ok ? `Corect! (${c.ref})` : `Greșit. Răspunsul corect: ${c.answer} (${c.ref})`;
+      session.i++;                       // la reintrare continui cu întrebarea următoare
+      if (session.i < session.order.length) saveSession(session); else clearSession();
+      next.style.visibility = "visible";
+      drawExtra();                       // „Greșelile mele (N)” se actualizează pe loc
+      next.focus({ preventScroll: true });
+    }
+    next.addEventListener("click", draw);
+    draw();
+    if (opts.history) showHistory();
+  }
+
+  return { MIN_POINTS, CARDS, WRONG, isUnlocked, devUnlock, render, themeFor, optionsFor, mistakes, loadHistory, addHistory, groupByDay, set artMode(v) { artMode = v; }, get artMode() { return artMode; } };
+})();
+
+if (typeof module !== "undefined") module.exports = Flashcards;

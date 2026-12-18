@@ -12,7 +12,8 @@ async function main() {
     score: 70, userName: 'Test', STORAGE_USER: 'ci_user',
     Auth: { getUserId: () => owner },
     localStorage: { getItem: key => storage.get(key) ?? null },
-    el: { score: {}, scoreChip: {} },
+    el: { score: {}, scoreChip: {}, cardsBtn: {} },
+    Flashcards: { isUnlocked: points => points >= 100000, devUnlock: () => false },
     saves: 0, save: () => context.saves++,
     categorySaving: false, sessionSyncPromise: null, sessionSyncOwner: null,
     Tracker: { fetchOwnScore: async () => 0 },
@@ -53,6 +54,15 @@ async function main() {
   context.userName = '';
   context.renderScore();
   assert.equal(context.el.score.textContent, '–');
+
+  // Butonul de întrebări: doar pentru contul care își vede propriul scor și are 100.000 de puncte.
+  owner = 'new-account'; context.userName = 'Test'; storage.set('ci_user', owner);
+  context.score = 99999; context.renderScore();
+  assert.equal(context.el.cardsBtn.hidden, true, 'Sub 100.000 de puncte butonul de întrebări rămâne ascuns');
+  context.score = 100000; context.renderScore();
+  assert.equal(context.el.cardsBtn.hidden, false, 'La 100.000 de puncte butonul de întrebări apare');
+  owner = 'another-account'; context.renderScore();
+  assert.equal(context.el.cardsBtn.hidden, true, 'Scorul altui cont nu deblochează butonul');
   console.log('Account scores: category gate, account switches, offline cache and stale requests passed.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

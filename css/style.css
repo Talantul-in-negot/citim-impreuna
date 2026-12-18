@@ -1551,3 +1551,73 @@ footer {
 }
 .sync-notice p { margin: 0; }
 .sync-notice .btn { align-self: flex-end; }
+
+/* Flashcard-uri (de la 100.000 de puncte) */
+.flashcards { display: flex; flex-direction: column; gap: 12px; text-align: center; font-family: system-ui, sans-serif; margin-bottom: 12px; }
+.fc-title { margin: 0; }
+.fc-counter, .fc-hint { margin: 0; font-size: 0.85rem; color: var(--ink); opacity: 0.75; }
+.fc-card { display: grid; perspective: 900px; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; text-align: center; }
+.fc-face {
+  grid-area: 1 / 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px;
+  min-height: 200px; padding: 20px 16px; border-radius: 16px; box-shadow: 0 4px 16px rgba(43, 36, 55, 0.2);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform .45s ease;
+}
+.fc-front { background: #fff; transform: rotateY(0); }
+.fc-back { background: #fff4d6; transform: rotateY(180deg); }
+.fc-card.flipped .fc-front { transform: rotateY(-180deg); }
+.fc-card.flipped .fc-back { transform: rotateY(0); }
+.fc-tag { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: 0.6; }
+.fc-text { font-size: 1.2rem; font-weight: 700; line-height: 1.35; }
+.fc-ref { font-size: 0.85rem; opacity: 0.7; }
+.fc-nav { display: flex; gap: 10px; justify-content: center; }
+.fc-nav .btn:disabled { opacity: 0.4; }
+@media (prefers-reduced-motion: reduce) { .fc-face { transition: none; } }
+.flashcards > .btn { align-self: center; }
+.fc-face { position: relative; overflow: hidden; }
+.fc-art { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #4b3a8c; opacity: 0.12; pointer-events: none; }
+.fc-art svg { width: 70%; max-width: 220px; height: auto; max-height: 90%; }
+.fc-face > :not(.fc-art) { position: relative; }
+/* Desene colorate (varianta 2): umplu tot cartonașul, sub un strat alb ca textul să rămână clar */
+.fc-art { color: inherit; opacity: 0.9; }
+.fc-art svg { width: 100%; max-width: none; height: 100%; max-height: none; }
+.fc-face > .fc-art ~ * { text-shadow: 0 0 6px #fff, 0 0 10px #fff, 0 0 14px #fff; }
+.fc-back > .fc-art { filter: sepia(.6) saturate(1.3) hue-rotate(-10deg); }
+/* Desenele din fundal sunt șterse și ușor estompate, ca textul să se citească ușor */
+.fc-art { opacity: 0.3; filter: saturate(0.7) blur(0.4px); }
+
+/* Întrebări cu 3 variante: cartonașul nu se mai întoarce */
+.fc-card { display: flex; cursor: default; perspective: none; transition: none; transform: none; }
+.fc-opts { display: flex; flex-direction: column; gap: 8px; }
+.fc-opt { font: inherit; font-weight: 700; padding: 12px 14px; border-radius: 12px; border: 2px solid #cfc7e6; background: #fff; color: var(--ink); cursor: pointer; text-align: center; }
+.fc-opt:hover:not(:disabled) { border-color: #4b3a8c; }
+.fc-opt:disabled { cursor: default; }
+.fc-opt.ok { background: #d9f2dc; border-color: #3f9b5a; }
+.fc-opt.bad { background: #fadcd9; border-color: #c8553d; }
+.fc-feedback { margin: 0; min-height: 1.3em; font-weight: 700; }
+.fc-feedback.ok { color: #2d7a43; }
+.fc-feedback.bad { color: #b3402a; }
+.fc-extra { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.flashcards > .btn { align-self: center; }
+/* Locuri fixe: nimic nu se mută la răspuns (textul și butonul „Următoarea” au loc rezervat) */
+.fc-card { min-height: 200px; }
+.fc-opt { min-height: 3.4em; display: flex; align-items: center; justify-content: center; }
+.fc-feedback { min-height: 4.2em; display: flex; align-items: center; justify-content: center; }
+/* Compact: totul (întrebare, 3 variante, „Următoarea”) încape pe ecranul unui telefon */
+.flashcards { gap: 8px; padding: 12px; }
+.fc-counter { font-size: 0.8rem; }
+.fc-card.fc-face { min-height: 110px; padding: 12px 14px; }
+.fc-card { min-height: 110px; }
+.fc-text { font-size: 1.05rem; line-height: 1.3; }
+.fc-opts { gap: 6px; }
+.fc-opt { min-height: 2.8em; padding: 8px 10px; }
+.fc-feedback { min-height: 2.6em; font-size: 0.9rem; }
+.fc-extra .btn { padding: 8px 14px; font-size: 0.85rem; }
+/* Istoricul greșelilor, pe zile */
+.fc-hist-title { margin: 0; }
+.fc-day { text-align: left; border-top: 1px solid #e3ddf2; padding-top: 8px; }
+.fc-day-title { margin: 0 0 6px; font-size: 0.95rem; }
+.fc-day-title::first-letter { text-transform: uppercase; }
+.fc-hist-row { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; font-size: 0.9rem; }
+.fc-hist-bad { color: #b3402a; }
+.fc-hist-ok { color: #2d7a43; }
+.fc-hist-row small { opacity: 0.6; }

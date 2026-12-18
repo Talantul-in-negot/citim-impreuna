@@ -7,11 +7,23 @@ forces a re-fetch). This server sends Cache-Control: no-store on every
 response so any reload of an open tab always gets the current file.
 """
 
+import os
 import sys
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 
+SHARED = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "shared"))
+
+
 class NoCacheHandler(SimpleHTTPRequestHandler):
+    def translate_path(self, path):
+        # În producție `../shared/...` ajunge la depozitul comun; local, browserul îl cere ca /shared/...
+        # (nu poate urca deasupra rădăcinii), deci îl servim din folderul vecin `shared`.
+        clean = path.split("?", 1)[0].split("#", 1)[0]
+        if clean.startswith("/shared/") and os.path.isdir(SHARED):
+            return os.path.join(SHARED, os.path.normpath(clean[len("/shared/"):]).lstrip("\\/"))
+        return super().translate_path(path)
+
     def do_GET(self):
         # Strip conditional-request headers so send_head() never short-circuits
         # to a 304 Not Modified based on the browser's locally cached copy.
