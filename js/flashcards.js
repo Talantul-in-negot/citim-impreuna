@@ -330,6 +330,8 @@ const Flashcards = (() => {
     return [...days].map(([day, items]) => ({ day, items }));
   }
 
+  const progress = () => (typeof FlashcardProgress !== "undefined" ? FlashcardProgress : null);
+
   // ---- poziția: continui de unde ai rămas ----
   function loadSession() {
     try {
@@ -366,6 +368,7 @@ const Flashcards = (() => {
 
     function drawExtra() {
       extra.replaceChildren();
+      mapButton();
       const m = mistakes().length;
       if (m > 0 && session.mode !== "mistakes") {
         const b = el("button", "btn secondary", `Greșelile mele (${m})`);
@@ -437,6 +440,44 @@ const Flashcards = (() => {
       wrap.scrollIntoView({ block: "start" });
     }
 
+    // Harta: procentul total și cele 5 opriri din poveste.
+    function mapButton() {
+      const P = progress();
+      if (!P) return;
+      const s = P.summary(cards(), P.load());
+      const b = el("button", "btn secondary fc-map-btn", `Harta mea · ${s.pct}%`);
+      b.type = "button";
+      b.addEventListener("click", showMap);
+      extra.appendChild(b);
+    }
+    function bar(label, pct, detail) {
+      const box = el("div", "fc-stop" + (pct === 100 ? " done" : ""));
+      const track = el("div", "fc-bar"), fill = el("div", "fc-bar-fill");
+      fill.style.width = `${pct}%`;
+      track.appendChild(fill);
+      box.append(el("b", "", (pct === 100 ? "⭐ " : "") + label), track, el("small", "", detail));
+      return box;
+    }
+    function showMap() {
+      const P = progress();
+      const paint = () => {
+        const s = P.summary(cards(), P.load());
+        const nodes = [el("h3", "fc-hist-title", "Harta mea"),
+          bar(s.badge ? `Insigna: ${s.badge}` : "Toate întrebările", s.pct, `Știi ${s.known} din ${s.total} (${s.pct}%)`)];
+        if (s.next) nodes.push(el("p", "fc-counter", `Încă ${s.next.need} până la insigna „${s.next.name}”.`));
+        for (const stop of s.stops) nodes.push(bar(stop.name, stop.pct, `${stop.known} din ${stop.total} (${stop.pct}%)`));
+        const back = el("button", "btn secondary", "← Înapoi la întrebări");
+        back.type = "button";
+        back.addEventListener("click", () => { wrap.replaceChildren(...quizNodes); draw(); });
+        nodes.push(back);
+        wrap.replaceChildren(...nodes);
+      };
+      paint();
+      wrap.scrollIntoView({ block: "start" });
+      // ce s-a adus din cont se arată doar dacă harta e încă pe ecran
+      P.sync().then((ok) => { if (ok && wrap.querySelector(".fc-stop")) paint(); });
+    }
+
     function finish() {
       clearSession();
       const total = session.order.length, m = mistakes().length;
@@ -450,6 +491,7 @@ const Flashcards = (() => {
       again.type = "button";
       again.addEventListener("click", () => { session = newAll(); draw(); });
       extra.appendChild(again);
+      mapButton();
       if (loadHistory().length) {
         const h = el("button", "btn secondary", "Istoric greșeli");
         h.type = "button";
@@ -488,7 +530,7 @@ const Flashcards = (() => {
 
     function answer(c, chosen) {
       const ok = chosen === c.answer;
-      if (ok) session.ok++;
+      if (ok) { session.ok++; if (progress()) progress().mark(c.id); }
       log(c, chosen);
       if (!ok) addHistory(c, chosen);
       for (const b of optsBox.children) {
@@ -507,6 +549,7 @@ const Flashcards = (() => {
     next.addEventListener("click", draw);
     draw();
     if (opts.history) showHistory();
+    if (progress()) progress().sync().then((ok) => { if (ok && wrap.querySelector(".fc-map-btn")) drawExtra(); });
   }
 
   return { MIN_POINTS, get CARDS() { return cards(); }, WRONG, isUnlocked, devUnlock, render, themeFor, optionsFor, mistakes, loadHistory, addHistory, groupByDay, set artMode(v) { artMode = v; }, get artMode() { return artMode; } };

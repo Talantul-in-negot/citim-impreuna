@@ -1624,3 +1624,9 @@ footer {
 
 /* Reluarea întrebărilor din istoric (istoricul rămâne neatins) */
 .fc-replay { margin: 4px 0 10px; padding: 8px 14px; font-size: 0.9rem; }
+
+.fc-stop { text-align: left; margin: 10px 0; }
+.fc-stop small { display: block; opacity: 0.8; }
+.fc-bar { height: 10px; margin: 4px 0; border-radius: 6px; background: rgba(120, 100, 70, 0.22); overflow: hidden; }
+.fc-bar-fill { height: 100%; background: #3f9b5a; }
+.fc-stop.done .fc-bar-fill { background: #e3b341; }
