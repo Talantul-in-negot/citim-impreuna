@@ -117,10 +117,10 @@ const FlashcardProgress = (() => {
       .map((m) => ({ t: new Date(m.answered_at).getTime(), id: m.question_id, a: m.chosen }))
       .sort((a, b) => a.t - b.t);
   }
-  async function fetchMistakes() {
+  async function fetchRows(table, select) {
     const all = [];
     for (;;) {
-      const page = await (await call(`quiz_mistakes?select=question_id,chosen,answered_at&order=answered_at,question_id&limit=1000&offset=${all.length}`)).json();
+      const page = await (await call(`${table}?select=${select}&order=answered_at,question_id&limit=1000&offset=${all.length}`)).json();
       all.push(...page);
       if (page.length < 1000) return all;
     }
@@ -142,7 +142,7 @@ const FlashcardProgress = (() => {
   async function syncMistakes(uid) {
     await flushMistakes(uid);
     const before = new Set(cached(uid).map(rowKey));
-    const remote = await fetchMistakes();
+    const remote = await fetchRows("quiz_mistakes", "question_id,chosen,answered_at");
     if (userId() !== uid) return;
     // ce s-a trimis cât timp se aducea istoricul rămâne în copie
     const meanwhile = cached(uid).filter((m) => !before.has(rowKey(m)));
@@ -158,12 +158,59 @@ const FlashcardProgress = (() => {
     flushMistakes(uid).catch(() => { /* le trimite sync() */ });
   }
 
+  // Repetarea din istoric: la ce s-a răspuns, ca data viitoare să continue de unde a rămas.
+  const reviewKey = (uid) => `citim:intrebari:repetari:${uid}`;
+  function reviews(uid) {
+    try {
+      const list = JSON.parse(localStorage.getItem(reviewKey(uid)));
+      if (Array.isArray(list)) return list;
+    } catch { /* nimic salvat */ }
+    return [];
+  }
+  function saveReviews(uid, list) {
+    try { localStorage.setItem(reviewKey(uid), JSON.stringify(list)); } catch { /* fără stocare */ }
+  }
+  async function flushReviews(uid) {
+    const list = reviews(uid).filter((r) => !r.sent);
+    if (!list.length) return;
+    await call("quiz_reviews?on_conflict=user_id,question_id,answered_at", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=minimal" },
+      body: JSON.stringify(list.map((r) => ({ user_id: uid, question_id: r.question_id, answered_at: r.answered_at }))),
+    });
+    const sent = new Set(list.map(rowKey));
+    saveReviews(uid, reviews(uid).map((r) => (sent.has(rowKey(r)) ? { ...r, sent: true } : r)));
+  }
+  async function syncReviews(uid) {
+    await flushReviews(uid);
+    const remote = await fetchRows("quiz_reviews", "question_id,answered_at");
+    if (userId() !== uid) return;
+    const known = new Set(remote.map(rowKey));
+    saveReviews(uid, [...remote.map((r) => ({ ...r, sent: true })), ...reviews(uid).filter((r) => !known.has(rowKey(r)))]);
+  }
+  function reviewed(id, now = Date.now()) {
+    const uid = userId();
+    if (!uid) return;
+    saveReviews(uid, [...reviews(uid), { question_id: id, answered_at: new Date(now).toISOString() }]);
+    flushReviews(uid).catch(() => { /* le trimite sync() */ });
+  }
+  // Turul de repetare: doar cele repetate de mai puține ori decât restul (deci încă nefăcute în tur),
+  // în ordinea în care au fost greșite; când toate sunt la egalitate, începe un tur nou cu toate.
+  function queue(ids) {
+    const uid = userId(), times = new Map(), first = new Map();
+    for (const x of history(uid) || []) if (!first.has(x.id)) first.set(x.id, x.t);
+    for (const r of uid ? reviews(uid) : []) times.set(r.question_id, (times.get(r.question_id) || 0) + 1);
+    const most = Math.max(0, ...ids.map((id) => times.get(id) || 0));
+    const rest = ids.filter((id) => (times.get(id) || 0) < most);
+    return (rest.length ? rest : [...ids]).sort((a, b) => (first.get(a) || 0) - (first.get(b) || 0));
+  }
+
   // Aduce ce e în cont și trimite ce lipsește de acolo (ex. răspunsuri date fără internet).
   // Orice eșec lasă progresul local neatins; se reîncearcă la următoarea deschidere.
   async function sync() {
     const uid = userId();
     if (!uid) return false;
-    const mistakesDone = syncMistakes(uid).catch(() => { /* la următoarea deschidere */ });
+    const mistakesDone = Promise.all([syncMistakes, syncReviews].map((f) => f(uid).catch(() => { /* la următoarea deschidere */ })));
     try {
       const rows = await (await call("quiz_progress?select=question_id&limit=5000")).json();
       if (userId() !== uid) return false;
@@ -186,7 +233,7 @@ const FlashcardProgress = (() => {
     if (uid) send(uid, [id]).catch(() => { /* îl trimite sync() */ });
   }
 
-  return { STOPS, BADGES, stopOf, summary, load, mark, miss, history, userId, sync };
+  return { STOPS, BADGES, stopOf, summary, load, mark, miss, history, userId, reviewed, queue, sync };
 })();
 
 if (typeof module !== "undefined") module.exports = FlashcardProgress;
