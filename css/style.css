@@ -1667,3 +1667,6 @@ footer {
   .fc-burst { display: none; }
 }
 .fc-feedback:has(.fc-cheer) { flex-direction: column; align-items: center; }
+
+/* în timpul celebrărilor roboțelul stă în față, ca să se vadă cum sare */
+body:has(.fc-party, .milestone-overlay, .sc-overlay, .sd-overlay) .mascot { z-index: 9999; pointer-events: none; }

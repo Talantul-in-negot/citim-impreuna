@@ -165,6 +165,7 @@ const FlashcardCelebrate = (() => {
     overlay.addEventListener("click", (e) => { if (e.target === overlay || e.target === ok) close(); });
     document.addEventListener("keydown", onKey);
     document.body.appendChild(overlay);
+    document.dispatchEvent(new CustomEvent("robotel:bucurie"));   // roboțelul sare de bucurie
     setTimeout(() => sparks.remove(), 2600);
     ok.focus({ preventScroll: true });
   }

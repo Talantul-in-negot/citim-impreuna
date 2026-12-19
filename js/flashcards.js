@@ -516,6 +516,7 @@ const Flashcards = (() => {
         if (w.type !== "count") continue;
         const text = party().verse(party().countVerse(w.n));
         feedback.appendChild(el("span", "fc-cheer", `${party().countText(w.n)} ${text ? `„${text}” (${party().countVerse(w.n).ref})` : ""}`));
+        document.dispatchEvent(new CustomEvent("robotel:bucurie"));
       }
       session.i++;                       // la reintrare continui cu întrebarea următoare
       if (session.i < session.order.length) saveSession(session); else clearSession(session.mode);

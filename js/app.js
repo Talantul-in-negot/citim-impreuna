@@ -583,6 +583,7 @@ function showMilestone(m) {
     </div>`;
   overlay.querySelector("button").addEventListener("click", () => overlay.remove());
   document.body.appendChild(overlay);
+  document.dispatchEvent(new CustomEvent("robotel:bucurie"));
 }
 
 async function syncScoreFromServer() {
@@ -1185,6 +1186,7 @@ function showStreakCelebration({ days, reachedOn }) {
     </section>`;
   overlay.querySelector("button").addEventListener("click", () => overlay.remove());
   document.body.appendChild(overlay);
+  document.dispatchEvent(new CustomEvent("robotel:bucurie"));
 
   const counter = overlay.querySelector(".sc-count");
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -1275,6 +1277,7 @@ function showDailyStreak({ days, day }) {
     if (event.target === overlay) overlay.remove();
   });
   document.body.appendChild(overlay);
+  document.dispatchEvent(new CustomEvent("robotel:bucurie"));
 
   const counter = overlay.querySelector(".sd-count");
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
