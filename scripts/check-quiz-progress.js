@@ -21,6 +21,22 @@ async function main() {
   assert.equal(almost.pct, 99, 'fără o întrebare nu e 100%');
   assert.equal(P.summary(cards, new Set(['nu-exista'])).known, 0);
 
+  const C = require('../js/flashcard-celebrate.js');
+  const verses = ['1samuel', '2samuel'].flatMap(f => new Function(fs.readFileSync(path.join(__dirname, '..', 'js', `verses-${f}.js`), 'utf8') + `;return VERSES_${f.toUpperCase()}`)());
+  verses.push(...Object.values(new Function(fs.readFileSync(path.join(__dirname, '..', 'js', 'verses-epistles.js'), 'utf8') + ';return EPISTLES')()).flat());
+  const refs = [...Object.values(C.BADGE), ...C.STOP, ...C.CHEER].map(x => x.ref);
+  assert.equal(new Set(refs).size, refs.length, 'fiecare celebrare are versetul ei');
+  assert.ok(C.CHEER.length >= Math.floor(cards.length / C.EVERY), 'un verset nou la fiecare prag');
+  for (const item of [...Object.values(C.BADGE), ...C.STOP, ...C.CHEER]) assert.ok(C.verse(item, verses).length > 10, `verset lipsă: ${item.ref}`);
+  assert.deepEqual(P.BADGES.map(b => b[1]), Object.keys(C.BADGE), 'fiecare insignă are celebrare');
+  assert.equal(P.STOPS.length, C.STOP.length);
+  const at = n => P.summary(cards, new Set(cards.slice(0, n).map(c => c.id)));
+  assert.deepEqual(C.milestones(at(23), at(24)), []);
+  assert.deepEqual(C.milestones(at(24), at(25)), [{ type: 'count', n: 25 }]);
+  assert.deepEqual(C.milestones(at(77), at(78)), [{ type: 'badge', name: 'Păstor' }]);
+  assert.deepEqual(C.milestones(at(78), at(78)), [], 'aceeași reușită nu se repetă');
+  assert.ok(C.milestones(at(cards.length - 1), at(cards.length)).some(w => w.type === 'stop'));
+
   const db = new PGlite();
   const as = async (role, uid, query) => {
     await db.exec(`set role ${role}; select set_config('request.jwt.claim.sub', '${uid}', false)`);

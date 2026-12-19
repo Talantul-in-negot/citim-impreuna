@@ -34,11 +34,12 @@ const FlashcardArt = (() => {
     heart: '<path d="M32 56C10 40 6 28 10 20a12 12 0 0 1 22 2 12 12 0 0 1 22-2c4 8 0 20-22 36z" fill="#d9503a"/>',
     scroll: '<rect x="14" y="10" width="36" height="44" rx="3" fill="#f2e6c2"/><path d="M20 20h24M20 28h24M20 36h24M20 44h16"/><ellipse cx="14" cy="32" rx="3" ry="22" fill="#d9b86a"/><ellipse cx="50" cy="32" rx="3" ry="22" fill="#d9b86a"/>',
     bread: '<ellipse cx="32" cy="38" rx="26" ry="16" fill="#d9a05b"/><path d="M18 32l6 8M30 28l6 10M42 30l6 8"/>',
-    sheep: '<circle cx="28" cy="34" r="16" fill="#f4f1ea"/><circle cx="16" cy="30" r="9" fill="#f4f1ea"/><circle cx="40" cy="30" r="9" fill="#f4f1ea"/><ellipse cx="50" cy="30" rx="8" ry="7" fill="#5a4630"/><path d="M20 48v10M36 48v10"/>',
+    sheep: '<path d="M19 46v13M27 49v12M36 49v12M44 45v13" stroke="#4a3b2a" stroke-width="4"/><circle cx="20" cy="30" r="11" fill="#fffdf6"/><circle cx="31" cy="25" r="12" fill="#fffdf6"/><circle cx="42" cy="30" r="10" fill="#fffdf6"/><circle cx="40" cy="39" r="10" fill="#fffdf6"/><circle cx="28" cy="41" r="11" fill="#fffdf6"/><circle cx="17" cy="39" r="9" fill="#fffdf6"/><circle cx="20" cy="30" r="11" fill="#fffdf6" stroke="none"/><circle cx="31" cy="25" r="12" fill="#fffdf6" stroke="none"/><circle cx="42" cy="30" r="10" fill="#fffdf6" stroke="none"/><circle cx="40" cy="39" r="10" fill="#fffdf6" stroke="none"/><circle cx="28" cy="41" r="11" fill="#fffdf6" stroke="none"/><circle cx="17" cy="39" r="9" fill="#fffdf6" stroke="none"/><path d="M10 34q-6 0-5 6" fill="none"/><ellipse cx="42" cy="24" rx="7" ry="3.5" fill="#6b5340" transform="rotate(25 42 24)"/><ellipse cx="62" cy="24" rx="7" ry="3.5" fill="#6b5340" transform="rotate(-25 62 24)"/><ellipse cx="52" cy="31" rx="9" ry="12" fill="#6b5340"/><circle cx="48.5" cy="28" r="2.4" fill="#fff" stroke="none"/><circle cx="55.5" cy="28" r="2.4" fill="#fff" stroke="none"/><circle cx="48.8" cy="28.4" r="1.2" fill="#222" stroke="none"/><circle cx="55.2" cy="28.4" r="1.2" fill="#222" stroke="none"/><path d="M49 37q3 3 6 0" stroke="#fffdf6" stroke-width="1.5" fill="none"/><circle cx="48" cy="19" r="5" fill="#fffdf6"/><circle cx="55" cy="19" r="4.5" fill="#fffdf6"/>',
     shield: '<path d="M12 10h40v22c0 14-10 22-20 26C22 54 12 46 12 32z" fill="#4f7cc4"/><path d="M32 16v36M18 28h28" stroke="#e3b341" stroke-width="4"/>',
     spear: '<path d="M10 58L48 14" stroke="#8a5a2b" stroke-width="3"/><path d="M44 6l14 4-4 14-10-6z" fill="#c9ced4"/>',
     cup: '<path d="M16 16h32l-4 22a12 12 0 0 1-24 0z" fill="#e3b341"/><path d="M32 42v10M22 56h20"/><path d="M48 20h6a6 6 0 0 1 0 14h-8"/>',
     sling: '<path d="M10 52c8-30 28-40 42-36" stroke="#8a5a2b" stroke-width="2.5"/><ellipse cx="30" cy="38" rx="8" ry="6" fill="#d9c9a6"/><circle cx="44" cy="22" r="6" fill="#8d8d8d"/>',
+    warrior: '<path d="M8 62c0-16 9-21 21-21s21 5 21 21z" fill="#3f6fb5"/><path d="M29 42v20M16 52h26" stroke="#e3b341" stroke-width="3"/><circle cx="29" cy="28" r="12" fill="#f0c8a0"/><circle cx="24.5" cy="28" r="1.6" fill="#222" stroke="none"/><circle cx="33.5" cy="28" r="1.6" fill="#222" stroke="none"/><path d="M24 34q5 4 10 0" fill="none"/><path d="M15 26a14 14 0 0 1 28 0z" fill="#c9ced6"/><path d="M15 26h28" stroke="#8d95a2" stroke-width="3"/><path d="M22 12q7-14 20-6-8 0-10 9z" fill="#d9503a"/><path d="M53 4l4 6v30h-8V10z" fill="#dfe4ec"/><path d="M53 8v32" stroke="#8d95a2" stroke-width="1"/><path d="M44 40h18v5H44z" fill="#e3b341"/><path d="M50 45h6v10h-6z" fill="#8a5a2b"/><circle cx="53" cy="47" r="5" fill="#f0c8a0"/>',
     star: '<path d="M32 6l7 18 19 2-14 13 5 19-17-10-17 10 5-19L6 26l19-2z" fill="#f2c94c"/>',
     hand: '<path d="M18 58V30l-4-10a3 3 0 0 1 6-2l4 8V12a3 3 0 0 1 6 0v16V8a3 3 0 0 1 6 0v20V12a3 3 0 0 1 6 0v22l4-6a3 3 0 0 1 5 3l-8 20c-2 6-6 9-12 9z" fill="#f0c8a0"/>',
     book: '<path d="M8 14c10-4 18-4 24 2 6-6 14-6 24-2v38c-10-4-18-4-24 2-6-6-14-6-24-2z" fill="#f2e6c2"/><path d="M32 16v38M14 24c6-2 10-2 14 0M14 32c6-2 10-2 14 0M36 24c4-2 8-2 14 0M36 32c4-2 8-2 14 0"/>',
@@ -130,7 +131,9 @@ const FlashcardArt = (() => {
     return sky + ground + body;
   }
 
-  return { svgFor, ids: Object.keys(G), shapes: Object.keys(P) };
+  const icon = (name) => P[name] || "";
+
+  return { svgFor, icon, ids: Object.keys(G), shapes: Object.keys(P) };
 })();
 
 if (typeof module !== "undefined") module.exports = FlashcardArt;

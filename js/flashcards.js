@@ -335,6 +335,7 @@ const Flashcards = (() => {
   }
 
   const progress = () => (typeof FlashcardProgress !== "undefined" ? FlashcardProgress : null);
+  const party = () => (typeof FlashcardCelebrate !== "undefined" ? FlashcardCelebrate : null);
 
   // ---- poziția: continui de unde ai rămas ----
   function loadSession() {
@@ -455,12 +456,28 @@ const Flashcards = (() => {
       b.addEventListener("click", showMap);
       extra.appendChild(b);
     }
+    // vitrina: insignele câștigate se pot revedea; pe copia locală de test se pot vedea toate
+    function shelf(pct) {
+      const box = el("div", "fc-shelf");
+      for (const [need, name] of progress().BADGES) {
+        const earned = pct >= need;
+        const b = el("button", "fc-slot" + (earned ? "" : " locked"));
+        b.type = "button";
+        b.disabled = !earned && !devUnlock();
+        b.append(party().icon(party().BADGE[name].icon), el("span", "", name));
+        b.addEventListener("click", () => party().show([{ type: "badge", name }]));
+        box.appendChild(b);
+      }
+      return box;
+    }
     function bar(label, pct, detail) {
       const box = el("div", "fc-stop" + (pct === 100 ? " done" : ""));
       const track = el("div", "fc-bar"), fill = el("div", "fc-bar-fill");
       fill.style.width = `${pct}%`;
       track.appendChild(fill);
-      box.append(el("b", "", (pct === 100 ? "⭐ " : "") + label), track, el("small", "", detail));
+      const title = el("b", "", label);
+      if (pct === 100 && party()) title.prepend(party().icon("stone"));
+      box.append(title, track, el("small", "", detail));
       return box;
     }
     function showMap() {
@@ -470,7 +487,12 @@ const Flashcards = (() => {
         const nodes = [el("h3", "fc-hist-title", "Harta mea"),
           bar(s.badge ? `Insigna: ${s.badge}` : "Toate întrebările", s.pct, `Știi ${s.known} din ${s.total} (${s.pct}%)`)];
         if (s.next) nodes.push(el("p", "fc-counter", `Încă ${s.next.need} până la insigna „${s.next.name}”.`));
-        for (const stop of s.stops) nodes.push(bar(stop.name, stop.pct, `${stop.known} din ${stop.total} (${stop.pct}%)`));
+        if (party()) nodes.push(shelf(s.pct));
+        s.stops.forEach((stop, index) => {
+          const row = bar(stop.name, stop.pct, `${stop.known} din ${stop.total} (${stop.pct}%)`);
+          if (party() && (stop.pct === 100 || devUnlock())) row.addEventListener("click", () => party().show([{ type: "stop", index, name: stop.name }]));
+          nodes.push(row);
+        });
         const back = el("button", "btn secondary", "← Înapoi la întrebări");
         back.type = "button";
         back.addEventListener("click", () => { wrap.replaceChildren(...quizNodes); draw(); });
@@ -535,7 +557,16 @@ const Flashcards = (() => {
 
     function answer(c, chosen) {
       const ok = chosen === c.answer;
-      if (ok) { session.ok++; if (progress()) progress().mark(c.id); }
+      let won = [];
+      if (ok) {
+        session.ok++;
+        const P = progress();
+        if (P) {
+          const before = P.summary(cards(), P.load());
+          P.mark(c.id);
+          if (party()) won = party().milestones(before, P.summary(cards(), P.load()));
+        }
+      }
       log(c, chosen);
       if (!ok) addHistory(c, chosen);
       for (const b of optsBox.children) {
@@ -544,12 +575,20 @@ const Flashcards = (() => {
         else if (b.textContent === chosen) b.classList.add("bad");
       }
       feedback.className = "fc-feedback " + (ok ? "ok" : "bad");
-      feedback.textContent = ok ? `Corect! (${c.ref})` : `Greșit. Răspunsul corect: ${c.answer} (${c.ref})`;
+      // fără referință aici: întrebările vin în ordine, iar capitolul ar trăda ce urmează (e în istoric)
+      feedback.textContent = ok ? "Corect!" : `Greșit. Răspunsul corect: ${c.answer}`;
+      for (const w of won) {
+        if (w.type !== "count") continue;
+        const text = party().verse(party().countVerse(w.n));
+        feedback.appendChild(el("span", "fc-cheer", `${party().countText(w.n)} ${text ? `„${text}” (${party().countVerse(w.n).ref})` : ""}`));
+      }
       session.i++;                       // la reintrare continui cu întrebarea următoare
       if (session.i < session.order.length) saveSession(session); else clearSession();
       next.style.visibility = "visible";
       drawExtra();                       // „Greșelile mele (N)” se actualizează pe loc
       next.focus({ preventScroll: true });
+      // cardul vine după o clipă, ca să se vadă întâi răspunsul corect
+      if (won.some((w) => w.type !== "count")) setTimeout(() => party().show(won, () => next.focus({ preventScroll: true })), 700);
     }
     next.addEventListener("click", draw);
     draw();
