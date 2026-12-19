@@ -6,6 +6,7 @@ const path = require('node:path');
 const { PGlite } = require('@electric-sql/pglite');
 const P = require('../js/flashcard-progress.js');
 const F = require('../js/flashcards.js');
+F.setCards(require('./quiz-cards.js'));
 const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', '20261219_01_quiz_progress.sql'), 'utf8');
 const ANA = '00000000-0000-4000-8000-000000000001';
 const BOB = '00000000-0000-4000-8000-000000000002';
@@ -96,4 +97,36 @@ async function main() {
   } finally { await db.close(); }
   console.log('Harta întrebărilor: opriri și reguli de acces, ok');
 }
-main().catch(e => { console.error(e); process.exit(1); });
+
+// Fișierul privat cu întrebări: îl citesc doar conturile cu 100.000 de puncte.
+async function privateFile() {
+  const db = new PGlite();
+  try {
+    await db.exec(`create role anon; create role authenticated;
+      create schema auth; create table auth.users(id uuid primary key);
+      create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+      create schema storage; create table storage.buckets(id text primary key, name text, public boolean);
+      create table storage.objects(bucket_id text, name text); alter table storage.objects enable row level security;
+      grant usage on schema auth, storage to anon, authenticated; grant select on storage.objects to anon, authenticated;
+      create table public.scores(user_id uuid primary key references auth.users(id), points integer not null default 0);
+      alter table public.scores enable row level security;
+      create policy scores_select_own on public.scores for select to authenticated using (user_id = auth.uid());
+      grant select on public.scores to authenticated;
+      insert into auth.users values ('${ANA}'), ('${BOB}');
+      insert into public.scores values ('${ANA}', 100000), ('${BOB}', 99999);`);
+    const migration = fs.readFileSync(path.join(__dirname, '..', 'supabase', '20261220_01_quiz_private.sql'), 'utf8');
+    await db.exec(migration);
+    await db.exec(migration);
+    await db.exec(`insert into storage.objects values ('quiz-private', 'intrebari.json')`);
+    const seen = async (role, uid) => {
+      await db.exec(`set role ${role}; select set_config('request.jwt.claim.sub', '${uid}', false)`);
+      try { return (await db.query('select name from storage.objects')).rows.length; } finally { await db.exec('reset role'); }
+    };
+    assert.equal(await seen('authenticated', ANA), 1, 'la 100.000 de puncte fișierul se citește');
+    assert.equal(await seen('authenticated', BOB), 0, 'cu 99.999 de puncte nu se vede');
+    assert.equal(await seen('anon', ''), 0, 'fără cont nu se vede');
+    console.log('Întrebările private: numai de la 100.000 de puncte, ok');
+  } finally { await db.close(); }
+}
+
+main().then(privateFile).catch(e => { console.error(e); process.exit(1); });

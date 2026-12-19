@@ -524,6 +524,7 @@ function renderScore() {
   el.score.textContent = ownsScore ? score : "–";
   // Întrebările cu variante se deblochează la 100.000 de puncte.
   el.cardsBtn.hidden = !((ownsScore || Flashcards.devUnlock()) && Flashcards.isUnlocked(score));
+  if (!el.cardsBtn.hidden) Flashcards.load();   // ca robotul să aibă greșelile și fără pagina de întrebări
   el.scoreChip.title = loggedIn
     ? (ownsScore ? "Punctajul tău" : "Se încarcă punctajul…")
     : "Conectează-te ca să-ți vezi punctajul";

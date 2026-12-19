@@ -3,3 +3,5 @@
 node_modules/
 # Utilitar local pentru parola unui cont de test; cere cheia service_role.
 scripts/reset-test-password.ps1
+# Întrebările: se încarcă în Supabase Storage, nu în depozitul public.
+private/

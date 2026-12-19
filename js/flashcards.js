@@ -1,128 +1,57 @@
 // Întrebări cu 3 variante de răspuns, deblocate la 100.000 de puncte.
-// Sursa: fișele „Geografie 1A" (întrebări) și „Geografie 1B" (răspunsuri) din
-// docs/. Cardul i din 1A are răspunsurile pe cardul de la aceeași poziție din
-// 1B, întrebarea k ↔ răspunsul k. Variantele greșite sunt alese din răspunsurile
-// celorlalte întrebări. Greșelile se înregistrează în jurnalul comun (Statistici),
+// Întrebările nu stau în cod (vezi load() mai jos). Greșelile se înregistrează în jurnalul comun (Statistici),
 // de unde le poate arăta și robotul; poziția se păstrează ca să continui de unde ai rămas.
 const Flashcards = (() => {
   const MIN_POINTS = 100000;
 
-  const GEOGRAFIE = [
-    { q: [
-        "În ce loc a ridicat Saul un monument pentru izbânda lui?",
-        "Samuel a pus o piatră și a spus că până acolo ajutase Domnul. Ce nume i-a dat?",
-        "Dintre toți fiii aceleiași familii, pe cine a uns Samuel ca rege?",
-        "După lupta din vale, în ce cetate a ajuns capul uriașului Goliat?",
-        "Ce popor stătea față în față cu Israel în Valea Terebinților?",
-        "Din ce cetate venea uriașul care i-a sfidat pe israeliți?" ],
-      a: [["La Carmel", "1 Samuel 15:12"], ["Eben-Ezer", "1 Samuel 7:12"], ["David", "1 Samuel 16:13"],
-          ["La Ierusalim", "1 Samuel 17:54"], ["Filistenii", "1 Samuel 17:2"], ["Din Gat", "1 Samuel 17:4"]] },
-    { q: [
-        "Cu ajutorul soției, David a scăpat de Saul. Unde s-a stabilit apoi?",
-        "În ce loc era fântâna mare și secată?",
-        "Ce rege punea condiția scoaterii ochiului drept ca să facă pace?",
-        "Coborât pe fereastră de Mical, la cine și în ce cetate s-a adăpostit David?",
-        "Naiot se afla în apropierea cărei localități?",
-        "În ce cetate slujea preotul Ahimelec?" ],
-      a: [["La Naiot", "1 Samuel 19:18"], ["La Secu", "1 Samuel 19:22"], ["Nahaș", "1 Samuel 11:2"],
-          ["La Samuel, la Rama", "1 Samuel 19:18"], ["Rama", "1 Samuel 19:18"], ["La Nob", "1 Samuel 21:1"]] },
-    { q: [
-        "Carul cu chivotul, tras de vaci, s-a oprit în ogorul lui Iosua. Unde era acesta?",
-        "Care cetăți ale filistenilor au fost lovite din cauza chivotului?",
-        "La Bet-Șemeș au murit mulți. Ce fapt le-a adus pedeapsa?",
-        "Cum erau cetățile peste care a venit urgia? a. întărite b. fără ziduri c. israelite",
-        "În ce cetate era casa lui Abinadab?",
-        "Cum se traduce numele pietrei puse de Samuel, Eben-Ezer?" ],
-      a: [["În Bet-Șemeș", "1 Samuel 6:14"], ["Asdod, Gaza, Ascalon, Gat, Ecron", "1 Samuel 6:17"],
-          ["Că s-au uitat în chivot", "1 Samuel 6:19"], ["a, b", "1 Samuel 6:18"],
-          ["În Chiriat-Iearim", "1 Samuel 7:1"], ["Piatră de ajutor", "1 Samuel 7:12"]] },
-    { q: [
-        "Samuel i-a spus lui Saul unde va întâlni trei oameni care urcau la Betel. Care era locul?",
-        "Cine a întrebat de casa văzătorului și pe cine a întrebat?",
-        "Nahaș din Amon a venit cu oastea asupra unei cetăți. Care?",
-        "În ce loc a adunat Samuel poporul pentru alegerea primului împărat?",
-        "În ce cetate locuia Saul ca împărat?",
-        "Unde stătea Saul așezat sub un rodiu?" ],
-      a: [["La stejarul din Tabor", "1 Samuel 10:3"], ["Saul lui Samuel", "1 Samuel 9:18"],
-          ["Iabesul din Galaad", "1 Samuel 11:1"], ["La Mitpa", "1 Samuel 10:17"],
-          ["La Ghibea", "1 Samuel 10:26"], ["Migron", "1 Samuel 14:2"]] },
-    { q: [
-        "Unde au căzut 18.000 de edomiți înaintea lui David?",
-        "Cine a părăsit Lodebarul pentru Ierusalim și de ce?",
-        "Ce anume a fost mutat în casa lui Obed-Edom din Gat?",
-        "Până la ce râu și-a întins David stăpânirea?",
-        "De unde l-au adus oamenii lui David pe Mefiboșet?",
-        "După moartea lui Uza, locul a primit numele Pereț-Uza. Ce înseamnă?" ],
-      a: [["Valea Sării", "2 Samuel 8:13"], ["Mefiboșet, căci mânca la masa împăratului", "2 Samuel 9:13, 5"],
-          ["Chivotul Domnului", "2 Samuel 6:10"], ["Eufrat", "2 Samuel 8:3"],
-          ["La Lodebar", "2 Samuel 9:3"], ["Ruperea lui Uza", "2 Samuel 6:8"]] },
-    { q: [
-        "Unde s-au înfruntat oștile lui David și ale fiului său răsculat?",
-        "Ce motiv a dat Absalom ca să plece la Hebron și ce s-a întâmplat în realitate?",
-        "Ce om avut din Mahanaim l-a sprijinit pe David?",
-        "Cine aștepta la En-Roguel și din ce pricină nu intra în cetate?",
-        "În ce conflict a pierit mai mult popor prin pădure decât prin sabie?",
-        "În a cui arie a ridicat David un altar pentru Domnul?" ],
-      a: [["În pădurea lui Efraim", "2 Samuel 18:6"], ["Că împlinește o juruință – s-a proclamat împărat", "2 Samuel 15:8-10"],
-          ["Barzilai", "2 Samuel 19:32"], ["Ionatan și Ahimaaț, ca să nu fie văzuți", "2 Samuel 17:17"],
-          ["În războiul dintre David și Absalom", "2 Samuel 18:8"], ["În aria lui Ornan", "2 Samuel 24:25"]] },
-    { q: [
-        "Ce popor a fost lovit împreună cu zeii și conducătorii lui?",
-        "În ce localitate se afla casa Domnului pe vremea Anei?",
-        "Completează hotarele Israelului care știa că Samuel e proroc: „de la … până la …”.",
-        "Care a fost drumul chivotului capturat: de unde a plecat și unde a ajuns?",
-        "În ce cetate își avea casa familia în care s-a născut Samuel?",
-        "Din ce ținut era Elcana?" ],
-      a: [["Filisteni", "1 Samuel 6:5"], ["La Silo", "1 Samuel 1:3"], ["Dan, Beer-Șeba", "1 Samuel 3:20"],
-          ["Din Eben-Ezer la Asdod", "1 Samuel 5:1"], ["Rama", "1 Samuel 1:19"], ["Ramataim-Țofim", "1 Samuel 1:1"]] },
-    { q: [
-        "Unde a postit poporul și a turnat apă înaintea Domnului?",
-        "Ionatan a trecut printre două stânci ascuțite. Cum se numeau?",
-        "Prin ce ținuturi a umblat Saul după măgărițe? a. Șalim b. Șaalișa c. Beniamin",
-        "În ce cetate judecau fiii lui Samuel?",
-        "La ce casă se întorcea Samuel, în ce cetate locuia?",
-        "Unde și-a mutat David tatăl și mama ca să fie în siguranță?" ],
-      a: [["La Mitpa", "1 Samuel 7:6"], ["Boțeț și Sene", "1 Samuel 14:4"], ["a, b, c", "1 Samuel 9:4"],
-          ["La Beer-Șeba", "1 Samuel 8:2"], ["La Rama", "1 Samuel 7:15"], ["Moab", "1 Samuel 22:3"]] },
-    { q: [
-        "Despre ce cetate s-a spus că era liniștită și credincioasă în Israel?",
-        "Ce cetățuie, cucerită de David, a primit numele „Cetatea lui David”?",
-        "În ce cetate a domnit David la început, peste Iuda?",
-        "Cine a condus oastea regelui din Hațor?",
-        "În bocetul său, David cere să nu mai cadă rouă peste niște munți. Care sunt ei?",
-        "În al cui mormânt și în ce loc a fost pus Asael?" ],
-      a: [["Abel-Bet-Maaca", "2 Samuel 20:19"], ["Sionului", "2 Samuel 5:7, 9"], ["La Hebron", "2 Samuel 2:3, 4"],
-          ["Sisera", "1 Samuel 12:9"], ["Ghilboa", "2 Samuel 1:21"], ["În mormântul tatălui său, la Betleem", "2 Samuel 2:32"]] },
-    { q: [
-        "După uciderea lui Amnon, unde și-a găsit Absalom refugiu?",
-        "Unde li s-a spus solilor batjocoriți să rămână până le crește barba?",
-        "Ce pârâu a traversat David când a părăsit Ierusalimul din cauza fiului său?",
-        "În ce vale și-a ridicat Absalom un stâlp ca amintire?",
-        "Cine a mers la Gheșur și l-a readus pe Absalom?",
-        "Ce rămășițe au fost înmormântate la Țela?" ],
-      a: [["În Gheșur", "2 Samuel 13:37"], ["Ierihon", "2 Samuel 10:5"], ["Chedron", "2 Samuel 15:23"],
-          ["În valea împăratului", "2 Samuel 18:18"], ["Ioab", "2 Samuel 14:23"],
-          ["Oasele lui Saul, Ionatan și ale celor 7 fii uciși de gabaoniți", "2 Samuel 21:14"]] },
-  ];
-
-  // Fiecare întrebare devine o pereche (față/verso); cardurile păstrează ordinea fișei.
-  const CARDS = GEOGRAFIE.flatMap((card, c) => card.q.map((question, k) => ({
-    id: `geografie-${c + 1}-${k + 1}`,
-    category: "Geografie",
-    question,
-    answer: card.a[k][0],
-    ref: card.a[k][1],
-  })));
-
-  // Întrebările suplimentare (js/flashcard-data.js, încărcat cu defer) se adaugă la prima folosire.
-  let extraAdded = false;
-  function cards() {
-    if (!extraAdded) {
-      let extra = typeof FLASHCARD_EXTRA !== "undefined" ? FLASHCARD_EXTRA : null;
-      if (!extra && typeof module !== "undefined") { try { extra = require("./flashcard-data.js"); } catch { extra = null; } }
-      if (extra) { CARDS.push(...extra); extraAdded = true; }
-    }
-    return CARDS;
+  // Întrebările nu sunt în cod: stau într-un fișier privat din Supabase Storage, pe care îl
+  // primesc doar conturile cu cel puțin 100.000 de puncte. După prima descărcare rămân pe telefon (merg fără net).
+  const CARDS = [];
+  const CONTENT_KEY = "citim:intrebari:continut";
+  const cards = () => CARDS;
+  function setCards(list) { CARDS.splice(0, CARDS.length, ...list); }
+  // pe serverul local se citește private/intrebari.json, ca să se poată verifica fără cont
+  const who = () => (devUnlock() ? "local" : typeof Auth !== "undefined" && Auth.getUserId() || null);
+  let loadedFor = null, pending = null;
+  const ready = () => loadedFor !== null && loadedFor === who();
+  function load() {
+    const id = who();
+    if (!id) return Promise.resolve(false);
+    if (ready()) return Promise.resolve(true);
+    if (!pending || pending.id !== id) pending = { id, done: fetchContent(id).finally(() => { pending = null; }) };
+    return pending.done;
+  }
+  async function fetchContent(id) {
+    setCards([]);
+    loadedFor = null;
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(CONTENT_KEY)); } catch { /* nimic salvat */ }
+    if (!saved || !Array.isArray(saved.cards) || !Array.isArray(saved.uids)) saved = null;
+    const keep = (list, uids) => {
+      try {
+        if (uids.length) localStorage.setItem(CONTENT_KEY, JSON.stringify({ cards: list, uids }));
+        else localStorage.removeItem(CONTENT_KEY);
+      } catch { /* fără stocare: se descarcă data viitoare */ }
+    };
+    const use = (list) => { setCards(list); loadedFor = id; return true; };
+    try {
+      const res = id === "local"
+        ? await fetch("private/intrebari.json", { cache: "no-store" })
+        : await fetch(`${SUPABASE_URL}/storage/v1/object/authenticated/quiz-private/intrebari.json`, {
+          cache: "no-store",
+          headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${await Auth.getAccessToken()}` },
+        });
+      if (res.ok) {
+        const list = await res.json();
+        keep(list, [...new Set([...(saved ? saved.uids : []), id])]);
+        return use(list);
+      }
+      if ([400, 403, 404].includes(res.status)) { // refuzat: contul nu (mai) are acces
+        if (saved) keep(saved.cards, saved.uids.filter((u) => u !== id));
+        return false;
+      }
+    } catch { /* fără internet */ }
+    return saved && saved.uids.includes(id) ? use(saved.cards) : false;
   }
 
   // Desen discret din fundalul cartonașului, ales după cuvinte-cheie din
@@ -187,71 +116,6 @@ const Flashcards = (() => {
   const APP = "citim-intrebari";   // jurnalul de răspunsuri din Statistici
   const SAVE_KEY = "citim:intrebari:sesiune";
   const norm = (t) => String(t == null ? "" : t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
-  // Două variante greșite, scrise de mână pentru fiecare întrebare: de același fel cu
-  // răspunsul corect (cetate la cetate, persoană la persoană) și verosimile, dar
-  // care nu sunt și ele răspunsuri bune. Întrebările cu a/b/c au variante proprii.
-  const WRONG = {
-    "geografie-1-1": ["La Mitpa", "La Ghilboa"],
-    "geografie-1-2": ["Peniel", "Bochim"],
-    "geografie-1-3": ["Ionatan", "Eliab"],
-    "geografie-1-4": ["La Hebron", "La Gat"],
-    "geografie-1-5": ["Amaleciții", "Amoniții"],
-    "geografie-1-6": ["Din Ecron", "Din Asdod"],
-    "geografie-2-1": ["La Adulam", "La Keila"],
-    "geografie-2-2": ["La Mitpa", "La Ghilgal"],
-    "geografie-2-3": ["Hanun", "Agag"],
-    "geografie-2-4": ["La Ionatan, la Ghibea", "La Ioab, la Hebron"],
-    "geografie-2-5": ["Betel", "Mitpa"],
-    "geografie-2-6": ["La Silo", "La Gabaon"],
-    "geografie-3-1": ["În Chiriat-Iearim", "În Ecron"],
-    "geografie-3-2": ["Asdod, Gaza, Betel, Gat, Ecron", "Asdod, Hebron, Ascalon, Gat, Ecron"],
-    "geografie-3-3": ["Că au atins chivotul", "Că n-au adus jertfă"],
-    "geografie-3-4": ["b, c", "a, c"],
-    "geografie-3-5": ["În Bet-Șemeș", "La Silo"],
-    "geografie-3-6": ["Piatra legământului", "Piatra mărturiei"],
-    "geografie-4-1": ["La stejarul din Mamre", "La stejarul din Betel"],
-    "geografie-4-2": ["Samuel lui Saul", "Ionatan lui David"],
-    "geografie-4-3": ["Ramot din Galaad", "Ghibea lui Beniamin"],
-    "geografie-4-4": ["La Ghilgal", "La Betel"],
-    "geografie-4-5": ["La Rama", "La Hebron"],
-    "geografie-4-6": ["Betel", "Mihmaș"],
-    "geografie-5-1": ["Valea Terebinților", "Valea Refaimilor"],
-    "geografie-5-2": ["Mefiboșet, căci s-a certat cu Țiba", "Țiba, căci mânca la masa împăratului"],
-    "geografie-5-3": ["Cortul întâlnirii", "Efodul"],
-    "geografie-5-4": ["Iordan", "Nil"],
-    "geografie-5-5": ["La Ghibea", "La Betleem"],
-    "geografie-5-6": ["Piatra lui Uza", "Mormântul lui Uza"],
-    "geografie-6-1": ["În pădurea Hereț", "În pădurea Libanului"],
-    "geografie-6-2": ["Că aduce o jertfă – a pus la cale moartea lui Ioab", "Că vizitează mormântul tatălui său – a adunat o oaste"],
-    "geografie-6-3": ["Șobi", "Machir"],
-    "geografie-6-4": ["Ioab și Abișai, ca să nu fie văzuți", "Țadoc și Abiatar, ca să nu fie văzuți"],
-    "geografie-6-5": ["În războiul dintre Saul și David", "În războiul dintre David și filisteni"],
-    "geografie-6-6": ["În aria lui Boaz", "La Silo"],
-    "geografie-7-1": ["Amoniți", "Edomiți"],
-    "geografie-7-2": ["La Nob", "La Betel"],
-    "geografie-7-3": ["Dan, Hebron", "Betel, Beer-Șeba"],
-    "geografie-7-4": ["Din Silo la Ecron", "Din Mitpa la Gat"],
-    "geografie-7-5": ["Silo", "Betel"],
-    "geografie-7-6": ["Ramot-Galaad", "Ramat-Lehi"],
-    "geografie-8-1": ["La Ghilgal", "La Betel"],
-    "geografie-8-2": ["Ghibea și Migron", "Șen și Mitpa"],
-    "geografie-8-3": ["a, b", "b, c"],
-    "geografie-8-4": ["La Rama", "La Betel"],
-    "geografie-8-5": ["La Ghilgal", "La Silo"],
-    "geografie-8-6": ["Amon", "Edom"],
-    "geografie-9-1": ["Gabaon", "Chiriat-Iearim"],
-    "geografie-9-2": ["Mahanaimului", "Ierihonului"],
-    "geografie-9-3": ["La Ierusalim", "La Ghilgal"],
-    "geografie-9-4": ["Abner", "Ioab"],
-    "geografie-9-5": ["Carmel", "Tabor"],
-    "geografie-9-6": ["În mormântul lui Saul, la Ghibea", "La Hebron, lângă Abner"],
-    "geografie-10-1": ["În Betleem", "În Moab"],
-    "geografie-10-2": ["Hebron", "Ghilgal"],
-    "geografie-10-3": ["Iordan", "Arnon"],
-    "geografie-10-4": ["În valea Refaimilor", "În valea Terebinților"],
-    "geografie-10-5": ["Abner", "Abișai"],
-    "geografie-10-6": ["Oasele lui Abner și Asael", "Oasele lui Absalom și ale celor 3 fii"],
-  };
 
   function shuffle(list, rng = Math.random) {
     const copy = list.slice();
@@ -268,7 +132,7 @@ const Flashcards = (() => {
 
   // Răspunsul corect + cele două variante greșite ale întrebării, în ordine amestecată.
   function optionsFor(card, rng = Math.random) {
-    return shuffle([card.answer, ...(card.wrong || WRONG[card.id])], rng);
+    return shuffle([card.answer, ...card.wrong], rng);
   }
 
   function el(tag, cls, text) {
@@ -382,6 +246,18 @@ const Flashcards = (() => {
 
   // Desenează pagina de întrebări în `host`. Totul textContent (fără HTML).
   function render(host, opts = {}) {
+    if (!ready()) { // întâi se descarcă întrebările
+      const box = el("div");
+      box.appendChild(el("p", "fc-counter", "Se încarcă întrebările…"));
+      host.appendChild(box);
+      load().then((ok) => {
+        if (!box.isConnected) return;
+        box.replaceChildren();
+        if (ok) render(box, opts);
+        else box.appendChild(el("p", "fc-counter", "Întrebările se deschid de la 100.000 de puncte. Verifică internetul și încearcă din nou."));
+      });
+      return;
+    }
     let session = null;
     if (opts.mistakesOnly) {
       const list = mistakes();
@@ -661,7 +537,7 @@ const Flashcards = (() => {
     });
   }
 
-  return { MIN_POINTS, get CARDS() { return cards(); }, WRONG, isUnlocked, devUnlock, render, themeFor, optionsFor, chronological, mistakes, loadHistory, addHistory, groupByDay, set artMode(v) { artMode = v; }, get artMode() { return artMode; } };
+  return { MIN_POINTS, get CARDS() { return cards(); }, setCards, load, isUnlocked, devUnlock, render, themeFor, optionsFor, chronological, mistakes, loadHistory, addHistory, groupByDay, set artMode(v) { artMode = v; }, get artMode() { return artMode; } };
 })();
 
 if (typeof module !== "undefined") module.exports = Flashcards;

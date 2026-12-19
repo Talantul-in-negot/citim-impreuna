@@ -1,18 +1,18 @@
-// Întrebările cu 3 variante: 60 din Geografie + cele din js/flashcard-data.js, fiecare cu răspuns corect + 2 variante greșite distincte.
+// Întrebările cu 3 variante: fiecare cu răspuns corect + 2 variante greșite distincte.
 const assert = require('assert');
 const store = {};
 globalThis.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
 const F = require('../js/flashcards.js');
-const EXTRA = require('../js/flashcard-data.js');
+const CARDS = require('./quiz-cards.js');
+F.setCards(CARDS);
+const EXTRA = CARDS.filter((c) => c.scene);
 const Art = require('../js/flashcard-art.js');
 assert.ok(EXTRA.length >= 400, 'Întrebările suplimentare sunt încărcate');
-assert.strictEqual(F.CARDS.length, 60 + EXTRA.length, 'Geografie (10 fișe × 6) + cele suplimentare');
 assert.strictEqual(new Set(F.CARDS.map((c) => c.id)).size, F.CARDS.length, 'Id-uri unice');
-assert.strictEqual(Object.keys(F.WRONG).length, 60, 'Cele 60 din Geografie au variantele lor greșite');
 const norm = (t) => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 for (const c of F.CARDS) {
   assert.ok(c.question && c.answer && c.ref, `${c.id}: întrebare, răspuns și referință`);
-  const w = c.wrong || F.WRONG[c.id];
+  const w = c.wrong;
   assert.ok(Array.isArray(w) && w.length === 2, `${c.id}: două variante greșite`);
   const all = [c.answer, ...w].map(norm);
   assert.strictEqual(new Set(all).size, 3, `${c.id}: cele 3 variante trebuie să fie diferite`);

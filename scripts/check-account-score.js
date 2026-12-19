@@ -13,7 +13,7 @@ async function main() {
     Auth: { getUserId: () => owner },
     localStorage: { getItem: key => storage.get(key) ?? null },
     el: { score: {}, scoreChip: {}, cardsBtn: {} },
-    Flashcards: { isUnlocked: points => points >= 100000, devUnlock: () => false },
+    Flashcards: { isUnlocked: points => points >= 100000, devUnlock: () => false, load: () => Promise.resolve(false) },
     saves: 0, save: () => context.saves++,
     categorySaving: false, sessionSyncPromise: null, sessionSyncOwner: null,
     Tracker: { fetchOwnScore: async () => 0 },
