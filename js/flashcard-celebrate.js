@@ -19,7 +19,7 @@ const FlashcardCelebrate = (() => {
     { ref: "2 Samuel 22:33" },
   ];
   // mesajul de la fiecare 25: un verset nou de fiecare dată, formulările alternează
-  const CHEER = [ // câte unul pentru fiecare prag, de la 25 la 750, fără repetare
+  const CHEER = [ // câte unul pentru fiecare prag, de la 25 la 1000, fără repetare
     { ref: "1 Samuel 7:12", from: "Până aici" },
     { ref: "Filipeni 4:13" },
     { ref: "1 Samuel 2:2", to: "decât Tine" },
@@ -50,6 +50,16 @@ const FlashcardCelebrate = (() => {
     { ref: "1 Petru 2:9", from: "sunteți", to: "neam sfânt" },
     { ref: "Evrei 11:6", from: "cine se apropie" },
     { ref: "1 Petru 5:10", from: "Dumnezeul oricărui", to: "veșnică" },
+    { ref: "Filipeni 4:7" },
+    { ref: "1 Samuel 2:1", from: "Mi se bucură", to: "în Domnul" },
+    { ref: "Evrei 10:24" },
+    { ref: "1 Petru 4:10" },
+    { ref: "2 Samuel 22:4" },
+    { ref: "Evrei 13:16" },
+    { ref: "1 Petru 4:8" },
+    { ref: "Evrei 12:2", from: "Să ne uităm", to: "la Isus" },
+    { ref: "1 Petru 3:12", to: "rugăciunile lor" },
+    { ref: "Evrei 13:15" },
   ];
   const PHRASES = [
     (n) => `Știi deja ${n} de întrebări!`,

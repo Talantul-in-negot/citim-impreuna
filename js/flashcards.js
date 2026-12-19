@@ -9,97 +9,97 @@ const Flashcards = (() => {
 
   const GEOGRAFIE = [
     { q: [
-        "Unde și-a înălțat Saul un semn de biruință?",
-        "Cum s-a numit piatra simbol al recunoștinței: „Până aici Domnul ne-a ajutat”?",
-        "Cine a fost uns rege, în mijlocul fraților lui?",
-        "Unde a fost dus capul lui Goliat?",
-        "Cu cine a fost Israel în război la Valea Terebinților?",
-        "De unde era Goliat?" ],
+        "În ce loc a ridicat Saul un monument pentru izbânda lui?",
+        "Samuel a pus o piatră și a spus că până acolo ajutase Domnul. Ce nume i-a dat?",
+        "Dintre toți fiii aceleiași familii, pe cine a uns Samuel ca rege?",
+        "După lupta din vale, în ce cetate a ajuns capul uriașului Goliat?",
+        "Ce popor stătea față în față cu Israel în Valea Terebinților?",
+        "Din ce cetate venea uriașul care i-a sfidat pe israeliți?" ],
       a: [["La Carmel", "1 Samuel 15:12"], ["Eben-Ezer", "1 Samuel 7:12"], ["David", "1 Samuel 16:13"],
           ["La Ierusalim", "1 Samuel 17:54"], ["Filistenii", "1 Samuel 17:2"], ["Din Gat", "1 Samuel 17:4"]] },
     { q: [
-        "Unde a locuit David după ce a fugit de Saul, ajutat de soția sa Mical?",
-        "Unde se afla fântâna cea mare fără apă?",
-        "Accepta legământ doar cu prețul ochiului drept.",
-        "Unde a fugit David după ce Mical l-a ajutat să scape de Saul?",
-        "Ce localitate era lângă Naiot?",
-        "Unde locuia preotul Ahimelec?" ],
+        "Cu ajutorul soției, David a scăpat de Saul. Unde s-a stabilit apoi?",
+        "În ce loc era fântâna mare și secată?",
+        "Ce rege punea condiția scoaterii ochiului drept ca să facă pace?",
+        "Coborât pe fereastră de Mical, la cine și în ce cetate s-a adăpostit David?",
+        "Naiot se afla în apropierea cărei localități?",
+        "În ce cetate slujea preotul Ahimelec?" ],
       a: [["La Naiot", "1 Samuel 19:18"], ["La Secu", "1 Samuel 19:22"], ["Nahaș", "1 Samuel 11:2"],
           ["La Samuel, la Rama", "1 Samuel 19:18"], ["Rama", "1 Samuel 19:18"], ["La Nob", "1 Samuel 21:1"]] },
     { q: [
-        "Unde se afla câmpul lui Iosua? – locul în care s-au oprit vacile trimise de filisteni.",
-        "Numește cetățile filistene afectate de urgie.",
-        "De ce au fost uciși mulți oameni din Bet-Șemeș?",
-        "Cetățile afectate de urgie erau cetăți: a. întărite b. fără ziduri c. israelite",
-        "Unde locuia Abinadab?",
-        "Ce înseamnă Eben-Ezer?" ],
+        "Carul cu chivotul, tras de vaci, s-a oprit în ogorul lui Iosua. Unde era acesta?",
+        "Care cetăți ale filistenilor au fost lovite din cauza chivotului?",
+        "La Bet-Șemeș au murit mulți. Ce fapt le-a adus pedeapsa?",
+        "Cum erau cetățile peste care a venit urgia? a. întărite b. fără ziduri c. israelite",
+        "În ce cetate era casa lui Abinadab?",
+        "Cum se traduce numele pietrei puse de Samuel, Eben-Ezer?" ],
       a: [["În Bet-Șemeș", "1 Samuel 6:14"], ["Asdod, Gaza, Ascalon, Gat, Ecron", "1 Samuel 6:17"],
           ["Că s-au uitat în chivot", "1 Samuel 6:19"], ["a, b", "1 Samuel 6:18"],
           ["În Chiriat-Iearim", "1 Samuel 7:1"], ["Piatră de ajutor", "1 Samuel 7:12"]] },
     { q: [
-        "I s-a spus lui Saul că va fi întâmpinat la … de trei oameni suindu-se la Dumnezeu, în Betel.",
-        "Cine și cui a zis: „Arată-mi, te rog, unde este casa văzătorului”?",
-        "Ce cetate a împresurat Nahaș, Amonitul?",
-        "Unde a chemat Samuel poporul, când l-au ales pe Saul împărat?",
-        "Unde își avea Saul reședința?",
-        "Saul stătea sub rodiul din …?" ],
+        "Samuel i-a spus lui Saul unde va întâlni trei oameni care urcau la Betel. Care era locul?",
+        "Cine a întrebat de casa văzătorului și pe cine a întrebat?",
+        "Nahaș din Amon a venit cu oastea asupra unei cetăți. Care?",
+        "În ce loc a adunat Samuel poporul pentru alegerea primului împărat?",
+        "În ce cetate locuia Saul ca împărat?",
+        "Unde stătea Saul așezat sub un rodiu?" ],
       a: [["La stejarul din Tabor", "1 Samuel 10:3"], ["Saul lui Samuel", "1 Samuel 9:18"],
           ["Iabesul din Galaad", "1 Samuel 11:1"], ["La Mitpa", "1 Samuel 10:17"],
           ["La Ghibea", "1 Samuel 10:26"], ["Migron", "1 Samuel 14:2"]] },
     { q: [
-        "Unde a bătut David 18 mii de edomiți?",
-        "Cine s-a mutat din Lodebar la Ierusalim și din ce motiv?",
-        "Ce au dus în casa lui Obed-Edom din Gat?",
-        "Peste ce râu a pus David stăpânire?",
-        "Unde locuia Mefiboșet când a fost chemat de David?",
-        "Ce înseamnă Pereț-Uza?" ],
+        "Unde au căzut 18.000 de edomiți înaintea lui David?",
+        "Cine a părăsit Lodebarul pentru Ierusalim și de ce?",
+        "Ce anume a fost mutat în casa lui Obed-Edom din Gat?",
+        "Până la ce râu și-a întins David stăpânirea?",
+        "De unde l-au adus oamenii lui David pe Mefiboșet?",
+        "După moartea lui Uza, locul a primit numele Pereț-Uza. Ce înseamnă?" ],
       a: [["Valea Sării", "2 Samuel 8:13"], ["Mefiboșet, căci mânca la masa împăratului", "2 Samuel 9:13, 5"],
           ["Chivotul Domnului", "2 Samuel 6:10"], ["Eufrat", "2 Samuel 8:3"],
           ["La Lodebar", "2 Samuel 9:3"], ["Ruperea lui Uza", "2 Samuel 6:8"]] },
     { q: [
-        "Unde a avut loc bătălia dintre armata lui David și cea a lui Absalom?",
-        "Ce i-a spus Absalom lui David că vrea să facă la Hebron, și ce a făcut de fapt?",
-        "Cine era omul foarte bogat din Mahanaim?",
-        "Cine stătea lângă fântâna Roguel și de ce?",
-        "Când a mâncat pădurea mai mult popor decât sabia?",
-        "Unde a zidit David un altar?" ],
+        "Unde s-au înfruntat oștile lui David și ale fiului său răsculat?",
+        "Ce motiv a dat Absalom ca să plece la Hebron și ce s-a întâmplat în realitate?",
+        "Ce om avut din Mahanaim l-a sprijinit pe David?",
+        "Cine aștepta la En-Roguel și din ce pricină nu intra în cetate?",
+        "În ce conflict a pierit mai mult popor prin pădure decât prin sabie?",
+        "În a cui arie a ridicat David un altar pentru Domnul?" ],
       a: [["În pădurea lui Efraim", "2 Samuel 18:6"], ["Că împlinește o juruință – s-a proclamat împărat", "2 Samuel 15:8-10"],
           ["Barzilai", "2 Samuel 19:32"], ["Ionatan și Ahimaaț, ca să nu fie văzuți", "2 Samuel 17:17"],
           ["În războiul dintre David și Absalom", "2 Samuel 18:8"], ["În aria lui Ornan", "2 Samuel 24:25"]] },
     { q: [
-        "Din ce popor erau cei ce au fost pedepsiți împreună cu dumnezeii și domnitorii lor?",
-        "Unde se afla casa Domnului?",
-        "„Tot Israelul, de la … până la …, a cunoscut că Domnul pusese pe Samuel proroc.”",
-        "Din ce loc și până unde au luat filistenii chivotul Domnului?",
-        "Unde locuia familia Anei?",
-        "În ce regiune locuia Elcana?" ],
+        "Ce popor a fost lovit împreună cu zeii și conducătorii lui?",
+        "În ce localitate se afla casa Domnului pe vremea Anei?",
+        "Completează hotarele Israelului care știa că Samuel e proroc: „de la … până la …”.",
+        "Care a fost drumul chivotului capturat: de unde a plecat și unde a ajuns?",
+        "În ce cetate își avea casa familia în care s-a născut Samuel?",
+        "Din ce ținut era Elcana?" ],
       a: [["Filisteni", "1 Samuel 6:5"], ["La Silo", "1 Samuel 1:3"], ["Dan, Beer-Șeba", "1 Samuel 3:20"],
           ["Din Eben-Ezer la Asdod", "1 Samuel 5:1"], ["Rama", "1 Samuel 1:19"], ["Ramataim-Țofim", "1 Samuel 1:1"]] },
     { q: [
-        "Unde s-au strâns israeliții, când au scos apă, au vărsat-o înaintea Domnului și au postit?",
-        "Cum se numeau cele două piscuri de stâncă?",
-        "Când a căutat măgărițele, Saul a străbătut țara: a. Șalim b. Șaalișa c. lui Beniamin",
-        "Unde erau judecători fiii lui Samuel?",
-        "Unde își avea Samuel reședința?",
-        "În ce țară și-a dus David părinții?" ],
+        "Unde a postit poporul și a turnat apă înaintea Domnului?",
+        "Ionatan a trecut printre două stânci ascuțite. Cum se numeau?",
+        "Prin ce ținuturi a umblat Saul după măgărițe? a. Șalim b. Șaalișa c. Beniamin",
+        "În ce cetate judecau fiii lui Samuel?",
+        "La ce casă se întorcea Samuel, în ce cetate locuia?",
+        "Unde și-a mutat David tatăl și mama ca să fie în siguranță?" ],
       a: [["La Mitpa", "1 Samuel 7:6"], ["Boțeț și Sene", "1 Samuel 14:4"], ["a, b, c", "1 Samuel 9:4"],
           ["La Beer-Șeba", "1 Samuel 8:2"], ["La Rama", "1 Samuel 7:15"], ["Moab", "1 Samuel 22:3"]] },
     { q: [
-        "Care cetate este descrisă ca fiind „o cetate liniștită și credincioasă din Israel”?",
-        "Care cetățuie s-a numit „Cetatea lui David”?",
-        "Unde a fost David pus împărat peste casa lui Iuda?",
-        "A fost căpetenia oștirii Hațorului.",
-        "„Munți din … Nici rouă, nici ploaie să nu cadă pe voi!”",
-        "Unde a fost îngropat Asael?" ],
+        "Despre ce cetate s-a spus că era liniștită și credincioasă în Israel?",
+        "Ce cetățuie, cucerită de David, a primit numele „Cetatea lui David”?",
+        "În ce cetate a domnit David la început, peste Iuda?",
+        "Cine a condus oastea regelui din Hațor?",
+        "În bocetul său, David cere să nu mai cadă rouă peste niște munți. Care sunt ei?",
+        "În al cui mormânt și în ce loc a fost pus Asael?" ],
       a: [["Abel-Bet-Maaca", "2 Samuel 20:19"], ["Sionului", "2 Samuel 5:7, 9"], ["La Hebron", "2 Samuel 2:3, 4"],
           ["Sisera", "1 Samuel 12:9"], ["Ghilboa", "2 Samuel 1:21"], ["În mormântul tatălui său, la Betleem", "2 Samuel 2:32"]] },
     { q: [
-        "Unde a fugit Absalom după ce l-a ucis pe fratele său Amnon?",
-        "„Rămâneți la … până vă va crește barba și pe urmă să vă întoarceți.”",
-        "Când fugea de Absalom, David a trecut pârâul …?",
-        "Unde se află „Stâlpul lui Absalom”?",
-        "Cine l-a adus înapoi pe Absalom din Gheșur la Ierusalim?",
-        "Ce au îngropat israeliții la Țela?" ],
+        "După uciderea lui Amnon, unde și-a găsit Absalom refugiu?",
+        "Unde li s-a spus solilor batjocoriți să rămână până le crește barba?",
+        "Ce pârâu a traversat David când a părăsit Ierusalimul din cauza fiului său?",
+        "În ce vale și-a ridicat Absalom un stâlp ca amintire?",
+        "Cine a mers la Gheșur și l-a readus pe Absalom?",
+        "Ce rămășițe au fost înmormântate la Țela?" ],
       a: [["În Gheșur", "2 Samuel 13:37"], ["Ierihon", "2 Samuel 10:5"], ["Chedron", "2 Samuel 15:23"],
           ["În valea împăratului", "2 Samuel 18:18"], ["Ioab", "2 Samuel 14:23"],
           ["Oasele lui Saul, Ionatan și ale celor 7 fii uciși de gabaoniți", "2 Samuel 21:14"]] },
@@ -356,7 +356,14 @@ const Flashcards = (() => {
   function readSession(key) {
     try {
       const o = JSON.parse(localStorage.getItem(key));
-      if (o && Array.isArray(o.order) && o.order.length && o.i >= 0 && o.i < o.order.length && o.order.every((id) => cards().some((c) => c.id === id)) && keyFor(o.mode) === key && (o.mode !== "all" || o.chrono)) return o;
+      if (o && Array.isArray(o.order) && o.order.length && o.i >= 0 && o.i < o.order.length && o.order.every((id) => cards().some((c) => c.id === id)) && keyFor(o.mode) === key && (o.mode !== "all" || o.chrono)) {
+        // s-au adăugat întrebări: șirul se reface, rămânând la aceeași întrebare
+        if (o.mode === "all" && o.order.length !== cards().length) {
+          const order = chronological(cards()).map((c) => c.id);
+          return { ...o, order, i: order.indexOf(o.order[o.i]) };
+        }
+        return o;
+      }
     } catch { /* fără sesiune salvată */ }
     return null;
   }
@@ -416,7 +423,7 @@ const Flashcards = (() => {
       mapButton();
       const m = mistakes().length;
       if (m > 0 && session.mode !== "mistakes") {
-        const b = el("button", "btn secondary", `Greșelile mele (${m})`);
+        const b = el("button", "btn secondary", `De repetat (${m})`);
         b.type = "button";
         b.addEventListener("click", () => { session = { mode: "mistakes", order: shuffle(mistakes()).map((c) => c.id), i: 0, ok: 0 }; saveSession(session); draw(); });
         extra.appendChild(b);
@@ -458,7 +465,7 @@ const Flashcards = (() => {
     function showHistory() {
       const list = loadHistory(), days = groupByDay(list);
       const ids = new Set(list.map((x) => x.id));
-      const nodes = [el("h3", "fc-hist-title", "Greșelile mele din toate timpurile")];
+      const nodes = [el("h3", "fc-hist-title", "Istoric greșeli")];
       nodes.push(el("p", "fc-counter", list.length
         ? `${list.length} ${list.length === 1 ? "greșeală" : "greșeli"} la ${ids.size} ${ids.size === 1 ? "întrebare" : "întrebări"}. Nu se șterg niciodată.`
         : "Nu ai nicio greșeală înregistrată încă."));
@@ -554,7 +561,7 @@ const Flashcards = (() => {
       card.replaceChildren(el("span", "fc-text", `${done} Corecte: ${session.ok} din ${total}.`));
       optsBox.replaceChildren();
       feedback.textContent = session.all ? "Data viitoare începi iar cu prima." : m > 0 ? `Mai ai ${m} ${m === 1 ? "întrebare greșită" : "întrebări greșite"} de repetat.` : "Nicio greșeală rămasă. Bravo!";
-      counter.textContent = session.mode === "mistakes" ? "Greșelile mele" : session.mode === "history" ? "Din istoric" : "Toate întrebările";
+      counter.textContent = session.mode === "mistakes" ? "De repetat" : session.mode === "history" ? "Istoric greșeli" : "Toate întrebările";
       next.hidden = true;
       extra.replaceChildren();
       if (session.mode === "all") {
@@ -574,7 +581,7 @@ const Flashcards = (() => {
         extra.appendChild(h);
       }
       if (m > 0) {
-        const b = el("button", "btn secondary", `Greșelile mele (${m})`);
+        const b = el("button", "btn secondary", `De repetat (${m})`);
         b.type = "button";
         b.addEventListener("click", () => { session = { mode: "mistakes", order: shuffle(mistakes()).map((c) => c.id), i: 0, ok: 0 }; saveSession(session); draw(); });
         extra.appendChild(b);
@@ -590,7 +597,7 @@ const Flashcards = (() => {
       feedback.className = "fc-feedback";
       next.hidden = false;
       next.style.visibility = "hidden";   // locul butonului e rezervat, ca nimic să nu se mute
-      counter.textContent = `${session.mode === "mistakes" ? "Greșelile mele · " : session.mode === "history" ? "Din istoric · " : ""}Întrebarea ${session.i + 1} din ${session.order.length}`;
+      counter.textContent = `${session.mode === "mistakes" ? "De repetat · " : session.mode === "history" ? "Istoric greșeli · " : ""}Întrebarea ${session.i + 1} din ${session.order.length}`;
       optsBox.replaceChildren(...optionsFor(c).map((text) => {
         const b = el("button", "fc-opt", text);
         b.type = "button";
@@ -637,7 +644,7 @@ const Flashcards = (() => {
       session.i++;                       // la reintrare continui cu întrebarea următoare
       if (session.i < session.order.length) saveSession(session); else clearSession(session.mode);
       next.style.visibility = "visible";
-      drawExtra();                       // „Greșelile mele (N)” se actualizează pe loc
+      drawExtra();                       // „De repetat (N)” se actualizează pe loc
       next.focus({ preventScroll: true });
       // cardul vine după o clipă, ca să se vadă întâi răspunsul corect
       if (won.some((w) => w.type !== "count")) setTimeout(() => party().show(won, () => next.focus({ preventScroll: true })), 700);

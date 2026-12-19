@@ -33,8 +33,9 @@ async function main() {
   const at = n => P.summary(cards, new Set(cards.slice(0, n).map(c => c.id)));
   assert.deepEqual(C.milestones(at(23), at(24)), []);
   assert.deepEqual(C.milestones(at(24), at(25)), [{ type: 'count', n: 25 }]);
-  assert.deepEqual(C.milestones(at(77), at(78)), [{ type: 'badge', name: 'Păstor' }]);
-  assert.deepEqual(C.milestones(at(78), at(78)), [], 'aceeași reușită nu se repetă');
+  const first = Array.from({ length: cards.length }, (_, i) => i + 1).find(i => at(i).badge); // prima insignă (10%)
+  assert.deepEqual(C.milestones(at(first - 1), at(first)), [{ type: 'badge', name: 'Păstor' }]);
+  assert.deepEqual(C.milestones(at(first), at(first)), [], 'aceeași reușită nu se repetă');
   assert.ok(C.milestones(at(cards.length - 1), at(cards.length)).some(w => w.type === 'stop'));
 
   const db = new PGlite();
