@@ -71,11 +71,43 @@ const FlashcardProgress = (() => {
     body: JSON.stringify(ids.map((question_id) => ({ user_id: uid, question_id }))),
   });
 
+  // Greșelile netrimise încă, pe cont; rândul iese din listă abia după ce a ajuns în cont.
+  // Fără cont nu se păstrează nimic aici: pe un telefon comun n-am ști ale cui sunt.
+  const missKey = (uid) => `citim:intrebari:netrimise:${uid}`;
+  function pending(uid) {
+    try {
+      const list = JSON.parse(localStorage.getItem(missKey(uid)));
+      if (Array.isArray(list)) return list;
+    } catch { /* nimic salvat */ }
+    return [];
+  }
+  function savePending(uid, list) {
+    try { localStorage.setItem(missKey(uid), JSON.stringify(list)); } catch { /* fără stocare */ }
+  }
+  async function flushMistakes(uid) {
+    const list = pending(uid);
+    if (!list.length) return;
+    await call("quiz_mistakes?on_conflict=user_id,question_id,answered_at", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=minimal" },
+      body: JSON.stringify(list.map((m) => ({ user_id: uid, ...m }))),
+    });
+    const sent = new Set(list.map((m) => m.question_id + m.answered_at));
+    savePending(uid, pending(uid).filter((m) => !sent.has(m.question_id + m.answered_at)));
+  }
+  function miss(id, chosen, now = Date.now()) {
+    const uid = userId();
+    if (!uid) return;
+    savePending(uid, [...pending(uid), { question_id: id, chosen, answered_at: new Date(now).toISOString() }]);
+    flushMistakes(uid).catch(() => { /* le trimite sync() */ });
+  }
+
   // Aduce ce e în cont și trimite ce lipsește de acolo (ex. răspunsuri date fără internet).
   // Orice eșec lasă progresul local neatins; se reîncearcă la următoarea deschidere.
   async function sync() {
     const uid = userId();
     if (!uid) return false;
+    flushMistakes(uid).catch(() => { /* la următoarea deschidere */ });
     try {
       const rows = await (await call("quiz_progress?select=question_id&limit=5000")).json();
       if (userId() !== uid) return false;
@@ -97,7 +129,7 @@ const FlashcardProgress = (() => {
     if (uid) send(uid, [id]).catch(() => { /* îl trimite sync() */ });
   }
 
-  return { STOPS, BADGES, stopOf, summary, load, mark, sync };
+  return { STOPS, BADGES, stopOf, summary, load, mark, miss, sync };
 })();
 
 if (typeof module !== "undefined") module.exports = FlashcardProgress;

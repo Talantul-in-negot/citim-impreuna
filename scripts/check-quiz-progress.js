@@ -65,6 +65,21 @@ async function main() {
     await assert.rejects(as('anon', '', 'select * from public.quiz_progress'), /permission denied/);
     await db.query(`delete from auth.users where id='${ANA}'`);
     assert.equal((await db.query('select * from public.quiz_progress')).rows.length, 0, 'ștergerea contului șterge progresul');
+    const miss = fs.readFileSync(path.join(__dirname, '..', 'supabase', '20261219_02_quiz_mistakes.sql'), 'utf8');
+    await db.exec(`insert into auth.users values ('${ANA}')`);
+    await db.exec(miss);
+    await db.exec(miss); // idempotentă
+    const wrong = (uid) => `insert into public.quiz_mistakes(user_id,question_id,chosen,answered_at) values ('${uid}','ist1-1-1','La Mitpa','2026-12-19T08:00:00Z') on conflict (user_id,question_id,answered_at) do nothing`;
+    await as('authenticated', ANA, wrong(ANA));
+    await as('authenticated', ANA, wrong(ANA));
+    assert.equal((await as('authenticated', ANA, 'select * from public.quiz_mistakes')).length, 1);
+    assert.equal((await as('authenticated', BOB, 'select * from public.quiz_mistakes')).length, 0);
+    await assert.rejects(as('authenticated', BOB, wrong(ANA)), /row-level security/);
+    await assert.rejects(as('authenticated', ANA, 'delete from public.quiz_mistakes'), /permission denied/);
+    await assert.rejects(as('authenticated', ANA, "update public.quiz_mistakes set chosen='x'"), /permission denied/);
+    await assert.rejects(as('anon', '', 'select * from public.quiz_mistakes'), /permission denied/);
+    await db.query(`delete from auth.users where id='${ANA}'`);
+    assert.equal((await db.query('select * from public.quiz_mistakes')).rows.length, 0, 'ștergerea contului șterge greșelile');
   } finally { await db.close(); }
   console.log('Harta întrebărilor: opriri și reguli de acces, ok');
 }

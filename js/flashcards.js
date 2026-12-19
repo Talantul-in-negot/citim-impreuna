@@ -338,15 +338,20 @@ const Flashcards = (() => {
   const party = () => (typeof FlashcardCelebrate !== "undefined" ? FlashcardCelebrate : null);
 
   // ---- poziția: continui de unde ai rămas ----
-  function loadSession() {
+  // Parcursul (mode "all") și reluările (greșeli, istoric) se păstrează separat,
+  // ca o reluare să nu șteargă locul la care ai rămas în parcurs.
+  const REVIEW_KEY = SAVE_KEY + ":reluare";
+  const keyFor = (mode) => mode === "all" ? SAVE_KEY : REVIEW_KEY;
+  function readSession(key) {
     try {
-      const o = JSON.parse(localStorage.getItem(SAVE_KEY));
-      if (o && Array.isArray(o.order) && o.order.length && o.i >= 0 && o.i < o.order.length && o.order.every((id) => cards().some((c) => c.id === id)) && (o.mode !== "all" || o.chrono)) return o;
+      const o = JSON.parse(localStorage.getItem(key));
+      if (o && Array.isArray(o.order) && o.order.length && o.i >= 0 && o.i < o.order.length && o.order.every((id) => cards().some((c) => c.id === id)) && keyFor(o.mode) === key && (o.mode !== "all" || o.chrono)) return o;
     } catch { /* fără sesiune salvată */ }
     return null;
   }
-  function saveSession(o) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(o)); } catch { /* fără stocare: doar în sesiune */ } }
-  function clearSession() { try { localStorage.removeItem(SAVE_KEY); } catch { /* nimic */ } }
+  const loadSession = () => readSession(REVIEW_KEY) || readSession(SAVE_KEY);
+  function saveSession(o) { try { localStorage.setItem(keyFor(o.mode), JSON.stringify(o)); } catch { /* fără stocare: doar în sesiune */ } }
+  function clearSession(mode) { try { localStorage.removeItem(keyFor(mode)); } catch { /* nimic */ } }
 
   // Desenează pagina de întrebări în `host`. Totul textContent (fără HTML).
   function render(host, opts = {}) {
@@ -388,12 +393,14 @@ const Flashcards = (() => {
         h.addEventListener("click", showHistory);
         extra.appendChild(h);
       }
-      if (session.i > 0 || session.mode !== "all") {
-        const b = el("button", "btn secondary", "De la început");
-        b.type = "button";
-        b.addEventListener("click", () => { session = newAll(); clearSession(); draw(); });
-        extra.appendChild(b);
-      }
+      if (session.mode !== "all") extra.appendChild(backToRun());
+    }
+    // din reluare înapoi în parcurs, exact la întrebarea unde ai rămas
+    function backToRun() {
+      const b = el("button", "btn secondary", "← Înapoi la întrebări");
+      b.type = "button";
+      b.addEventListener("click", () => { clearSession(session.mode); session = readSession(SAVE_KEY) || newAll(); draw(); });
+      return b;
     }
 
     // Istoricul greșelilor, pe zile; înlocuiește temporar conținutul paginii (fără să ștergă nimic).
@@ -506,7 +513,7 @@ const Flashcards = (() => {
     }
 
     function finish() {
-      clearSession();
+      clearSession(session.mode);
       const total = session.order.length, m = mistakes().length;
       card.replaceChildren(el("span", "fc-text", `Ai terminat! Corecte: ${session.ok} din ${total}.`));
       optsBox.replaceChildren();
@@ -514,10 +521,12 @@ const Flashcards = (() => {
       counter.textContent = session.mode === "mistakes" ? "Greșelile mele" : session.mode === "history" ? "Din istoric" : "Toate întrebările";
       next.hidden = true;
       extra.replaceChildren();
-      const again = el("button", "btn primary", "Din nou");
-      again.type = "button";
-      again.addEventListener("click", () => { session = newAll(); draw(); });
-      extra.appendChild(again);
+      if (session.mode === "all") {
+        const again = el("button", "btn primary", "De la început");
+        again.type = "button";
+        again.addEventListener("click", () => { session = newAll(); draw(); });
+        extra.appendChild(again);
+      } else extra.appendChild(backToRun());
       mapButton();
       if (loadHistory().length) {
         const h = el("button", "btn secondary", "Istoric greșeli");
@@ -568,7 +577,10 @@ const Flashcards = (() => {
         }
       }
       log(c, chosen);
-      if (!ok) addHistory(c, chosen);
+      if (!ok) {
+        addHistory(c, chosen);
+        if (progress()) progress().miss(c.id, chosen);
+      }
       for (const b of optsBox.children) {
         b.disabled = true;
         if (b.textContent === c.answer) b.classList.add("ok");
@@ -583,7 +595,7 @@ const Flashcards = (() => {
         feedback.appendChild(el("span", "fc-cheer", `${party().countText(w.n)} ${text ? `„${text}” (${party().countVerse(w.n).ref})` : ""}`));
       }
       session.i++;                       // la reintrare continui cu întrebarea următoare
-      if (session.i < session.order.length) saveSession(session); else clearSession();
+      if (session.i < session.order.length) saveSession(session); else clearSession(session.mode);
       next.style.visibility = "visible";
       drawExtra();                       // „Greșelile mele (N)” se actualizează pe loc
       next.focus({ preventScroll: true });
