@@ -93,7 +93,63 @@ const FlashcardProgress = (() => {
       body: JSON.stringify(list.map((m) => ({ user_id: uid, ...m }))),
     });
     const sent = new Set(list.map((m) => m.question_id + m.answered_at));
+    try { localStorage.setItem(histKey(uid), JSON.stringify([...cached(uid), ...list])); } catch { /* fără stocare */ }
     savePending(uid, pending(uid).filter((m) => !sent.has(m.question_id + m.answered_at)));
+  }
+  // Istoricul unui cont vine din baza de date; aici e doar o copie, ca să se vadă și fără internet.
+  const histKey = (uid) => `citim:intrebari:greseli:${uid}`;
+  function cached(uid) {
+    try {
+      const list = JSON.parse(localStorage.getItem(histKey(uid)));
+      if (Array.isArray(list)) return list;
+    } catch { /* nimic salvat */ }
+    return [];
+  }
+  const rowKey = (m) => `${m.question_id}|${new Date(m.answered_at).getTime()}`;
+  // null fără cont; altfel greșelile contului, cele mai vechi primele: {t, id, a}
+  function history(uid = userId()) {
+    if (!uid) return null;
+    const rows = new Map([...cached(uid), ...pending(uid)].map((m) => [rowKey(m), m]));
+    // rândul pus de mână dispare din vedere când există răspunsul adevărat
+    const real = new Set([...rows.values()].filter((m) => m.chosen !== UNKNOWN).map((m) => m.question_id));
+    return [...rows.values()]
+      .filter((m) => m.chosen !== UNKNOWN || !real.has(m.question_id))
+      .map((m) => ({ t: new Date(m.answered_at).getTime(), id: m.question_id, a: m.chosen }))
+      .sort((a, b) => a.t - b.t);
+  }
+  async function fetchMistakes() {
+    const all = [];
+    for (;;) {
+      const page = await (await call(`quiz_mistakes?select=question_id,chosen,answered_at&order=answered_at,question_id&limit=1000&offset=${all.length}`)).json();
+      all.push(...page);
+      if (page.length < 1000) return all;
+    }
+  }
+  // Unde în cont răspunsul e trecut de mână ca necunoscut, îl luăm de pe telefonul pe care s-a
+  // răspuns: aceeași întrebare, cu cel mult un sfert de oră diferență (nu istoricul altcuiva).
+  const UNKNOWN = "necunoscut (trecut manual)";
+  function recovered(remote) {
+    const gaps = remote.filter((m) => m.chosen === UNKNOWN
+      && !remote.some((r) => r.question_id === m.question_id && r.chosen !== UNKNOWN));
+    if (!gaps.length) return [];
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem("citim:intrebari:istoric")) || []; } catch { return []; }
+    return list
+      .filter((x) => x && typeof x.a === "string" && x.a && x.a.length <= 300 && gaps.some((m) =>
+        m.question_id === x.id && Math.abs(new Date(m.answered_at).getTime() - x.t) <= 15 * 60000))
+      .map((x) => ({ question_id: x.id, chosen: x.a, answered_at: new Date(x.t).toISOString() }));
+  }
+  async function syncMistakes(uid) {
+    await flushMistakes(uid);
+    const before = new Set(cached(uid).map(rowKey));
+    const remote = await fetchMistakes();
+    if (userId() !== uid) return;
+    // ce s-a trimis cât timp se aducea istoricul rămâne în copie
+    const meanwhile = cached(uid).filter((m) => !before.has(rowKey(m)));
+    try { localStorage.setItem(histKey(uid), JSON.stringify([...remote, ...meanwhile])); } catch { /* fără stocare */ }
+    const found = recovered(remote);
+    if (found.length) savePending(uid, [...pending(uid), ...found]);
+    await flushMistakes(uid);
   }
   function miss(id, chosen, now = Date.now()) {
     const uid = userId();
@@ -107,7 +163,7 @@ const FlashcardProgress = (() => {
   async function sync() {
     const uid = userId();
     if (!uid) return false;
-    flushMistakes(uid).catch(() => { /* la următoarea deschidere */ });
+    const mistakesDone = syncMistakes(uid).catch(() => { /* la următoarea deschidere */ });
     try {
       const rows = await (await call("quiz_progress?select=question_id&limit=5000")).json();
       if (userId() !== uid) return false;
@@ -116,6 +172,7 @@ const FlashcardProgress = (() => {
       const missing = [...local].filter((id) => !remote.has(id));
       if (missing.length) await send(uid, missing);
       save(uid, new Set([...local, ...remote, ...load(uid)]));
+      await mistakesDone;
       return true;
     } catch { return false; }
   }
@@ -129,7 +186,7 @@ const FlashcardProgress = (() => {
     if (uid) send(uid, [id]).catch(() => { /* îl trimite sync() */ });
   }
 
-  return { STOPS, BADGES, stopOf, summary, load, mark, miss, sync };
+  return { STOPS, BADGES, stopOf, summary, load, mark, miss, history, userId, sync };
 })();
 
 if (typeof module !== "undefined") module.exports = FlashcardProgress;

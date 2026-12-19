@@ -298,6 +298,12 @@ const Flashcards = (() => {
   }
   // întrebările greșite și necorectate încă, cele mai recente primele
   function mistakes() {
+    // cu cont: ce e greșit în baza de date și încă n-a fost nimerit niciodată
+    const P = progress(), account = P && P.history();
+    if (account) {
+      const known = P.load(), last = new Map(account.map((x) => [x.id, x.t]));
+      return cards().filter((c) => last.has(c.id) && !known.has(c.id)).sort((a, b) => last.get(b.id) - last.get(a.id));
+    }
     const S = stat();
     if (!S) return [];
     const wrong = new Map(S.rezumat(APP).deReluat.filter((g) => !g.r).map((g) => [g.k, g]));
@@ -309,6 +315,9 @@ const Flashcards = (() => {
   // o greșeală rămâne chiar dacă ai corectat-o între timp, iar o greșeală nouă se adaugă la sfârșit.
   const HIST_KEY = "citim:intrebari:istoric";
   function loadHistory() {
+    return (progress() && progress().history()) || localHistory();
+  }
+  function localHistory() {
     try {
       const list = JSON.parse(localStorage.getItem(HIST_KEY));
       if (Array.isArray(list)) return list.filter((x) => x && Number.isFinite(x.t) && typeof x.id === "string" && typeof x.a === "string");
@@ -316,7 +325,7 @@ const Flashcards = (() => {
     return [];
   }
   function addHistory(card, chosen, now = Date.now()) {
-    const list = loadHistory();
+    const list = localHistory();
     list.push({ t: now, id: card.id, a: chosen });
     try { localStorage.setItem(HIST_KEY, JSON.stringify(list)); } catch { /* fără stocare: doar în sesiune */ }
     return list;
@@ -341,7 +350,9 @@ const Flashcards = (() => {
   // Parcursul (mode "all") și reluările (greșeli, istoric) se păstrează separat,
   // ca o reluare să nu șteargă locul la care ai rămas în parcurs.
   const REVIEW_KEY = SAVE_KEY + ":reluare";
-  const keyFor = (mode) => mode === "all" ? SAVE_KEY : REVIEW_KEY;
+  // fiecare cont are locul lui, ca doi copii pe același telefon să nu și-l încurce
+  const owner = () => { const P = progress(), uid = P && P.userId(); return uid ? `:${uid}` : ""; };
+  const keyFor = (mode) => (mode === "all" ? SAVE_KEY : REVIEW_KEY) + owner();
   function readSession(key) {
     try {
       const o = JSON.parse(localStorage.getItem(key));
@@ -349,7 +360,16 @@ const Flashcards = (() => {
     } catch { /* fără sesiune salvată */ }
     return null;
   }
-  const loadSession = () => readSession(REVIEW_KEY) || readSession(SAVE_KEY);
+  const loadSession = () => readSession(keyFor("history")) || readSession(keyFor("all"));
+  // Prima întrebare din șir la care contul n-a răspuns încă (nici corect, nici greșit); null fără cont.
+  function accountPosition(order) {
+    const P = progress(), account = P && P.history();
+    if (!account) return null;
+    const answered = P.load();
+    for (const x of account) answered.add(x.id);
+    const i = order.findIndex((id) => !answered.has(id));
+    return i < 0 ? 0 : i;
+  }
   function saveSession(o) { try { localStorage.setItem(keyFor(o.mode), JSON.stringify(o)); } catch { /* fără stocare: doar în sesiune */ } }
   function clearSession(mode) { try { localStorage.removeItem(keyFor(mode)); } catch { /* nimic */ } }
 
@@ -360,7 +380,21 @@ const Flashcards = (() => {
       const list = mistakes();
       if (list.length) session = { mode: "mistakes", order: shuffle(list).map((c) => c.id), i: 0, ok: 0 };
     }
-    session = session || loadSession() || newAll();
+    session = session || loadSession() || resume();
+    catchUp();
+    // parcursul continuă de unde a ajuns contul, și pe alt telefon
+    function resume() {
+      const o = newAll();
+      o.i = accountPosition(o.order) || 0;
+      return o;
+    }
+    function catchUp() {
+      if (session.mode !== "all" || session.again) return false;
+      const at = accountPosition(session.order);
+      if (at === null || at <= session.i) return false;
+      session.i = at;
+      return true;
+    }
     // chrono marchează șirul nou; un șir „toate” salvat pe vremea amestecării se reia de la început
     function newAll() { return { mode: "all", chrono: 1, order: chronological(cards()).map((c) => c.id), i: 0, ok: 0 }; }
 
@@ -399,7 +433,7 @@ const Flashcards = (() => {
     function backToRun() {
       const b = el("button", "btn secondary", "← Înapoi la întrebări");
       b.type = "button";
-      b.addEventListener("click", () => { clearSession(session.mode); session = readSession(SAVE_KEY) || newAll(); draw(); });
+      b.addEventListener("click", () => { clearSession(session.mode); session = readSession(keyFor("all")) || resume(); draw(); });
       return b;
     }
 
@@ -524,7 +558,7 @@ const Flashcards = (() => {
       if (session.mode === "all") {
         const again = el("button", "btn primary", "De la început");
         again.type = "button";
-        again.addEventListener("click", () => { session = newAll(); draw(); });
+        again.addEventListener("click", () => { session = { ...newAll(), again: 1 }; draw(); });
         extra.appendChild(again);
       } else extra.appendChild(backToRun());
       mapButton();
@@ -605,7 +639,13 @@ const Flashcards = (() => {
     next.addEventListener("click", draw);
     draw();
     if (opts.history) showHistory();
-    if (progress()) progress().sync().then((ok) => { if (ok && wrap.querySelector(".fc-map-btn")) drawExtra(); });
+    if (progress()) progress().sync().then((ok) => {
+      if (!ok) return;
+      // abia acum se știe ce e în cont: dacă întrebarea de pe ecran n-a fost atinsă, sărim la locul contului
+      if (wrap.querySelector(".fc-opt:not(:disabled)") && catchUp()) draw();
+      else if (wrap.querySelector(".fc-map-btn")) drawExtra();
+      else if (wrap.querySelector(".fc-hist-title") && opts.history) showHistory();
+    });
   }
 
   return { MIN_POINTS, get CARDS() { return cards(); }, WRONG, isUnlocked, devUnlock, render, themeFor, optionsFor, chronological, mistakes, loadHistory, addHistory, groupByDay, set artMode(v) { artMode = v; }, get artMode() { return artMode; } };
