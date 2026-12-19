@@ -262,6 +262,10 @@ const Flashcards = (() => {
     return copy;
   }
 
+  // În ordinea din Biblie (carte, capitol, verset); la același verset rămâne ordinea din listă.
+  const refKey = (c) => { const m = /^([12]) Samuel (\d+)(?::(\d+))?/.exec(c.ref || ""); return m ? m[1] * 1e6 + m[2] * 1e3 + Number(m[3] || 0) : Infinity; };
+  const chronological = (list) => list.slice().sort((a, b) => refKey(a) - refKey(b));
+
   // Răspunsul corect + cele două variante greșite ale întrebării, în ordine amestecată.
   function optionsFor(card, rng = Math.random) {
     return shuffle([card.answer, ...(card.wrong || WRONG[card.id])], rng);
@@ -336,7 +340,7 @@ const Flashcards = (() => {
   function loadSession() {
     try {
       const o = JSON.parse(localStorage.getItem(SAVE_KEY));
-      if (o && Array.isArray(o.order) && o.order.length && o.i >= 0 && o.i < o.order.length && o.order.every((id) => cards().some((c) => c.id === id))) return o;
+      if (o && Array.isArray(o.order) && o.order.length && o.i >= 0 && o.i < o.order.length && o.order.every((id) => cards().some((c) => c.id === id)) && (o.mode !== "all" || o.chrono)) return o;
     } catch { /* fără sesiune salvată */ }
     return null;
   }
@@ -351,7 +355,8 @@ const Flashcards = (() => {
       if (list.length) session = { mode: "mistakes", order: shuffle(list).map((c) => c.id), i: 0, ok: 0 };
     }
     session = session || loadSession() || newAll();
-    function newAll() { return { mode: "all", order: shuffle(cards()).map((c) => c.id), i: 0, ok: 0 }; }
+    // chrono marchează șirul nou; un șir „toate” salvat pe vremea amestecării se reia de la început
+    function newAll() { return { mode: "all", chrono: 1, order: chronological(cards()).map((c) => c.id), i: 0, ok: 0 }; }
 
     const wrap = el("section", "card flashcards");
     const counter = el("p", "fc-counter");
@@ -552,7 +557,7 @@ const Flashcards = (() => {
     if (progress()) progress().sync().then((ok) => { if (ok && wrap.querySelector(".fc-map-btn")) drawExtra(); });
   }
 
-  return { MIN_POINTS, get CARDS() { return cards(); }, WRONG, isUnlocked, devUnlock, render, themeFor, optionsFor, mistakes, loadHistory, addHistory, groupByDay, set artMode(v) { artMode = v; }, get artMode() { return artMode; } };
+  return { MIN_POINTS, get CARDS() { return cards(); }, WRONG, isUnlocked, devUnlock, render, themeFor, optionsFor, chronological, mistakes, loadHistory, addHistory, groupByDay, set artMode(v) { artMode = v; }, get artMode() { return artMode; } };
 })();
 
 if (typeof module !== "undefined") module.exports = Flashcards;

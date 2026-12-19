@@ -43,4 +43,9 @@ F.addHistory(c2, 'w', t3 + 1000);
 assert.strictEqual(F.loadHistory().length, 4, 'O greșeală nouă se adaugă, nu înlocuiește');
 store['citim:intrebari:istoric'] = '{stricat';
 assert.deepStrictEqual(F.loadHistory(), [], 'Date stricate: pornim de la zero, fără eroare');
+const ordered = F.chronological(F.CARDS);
+assert.equal(ordered.length, F.CARDS.length);
+assert.match(ordered[0].ref, /^1 Samuel 1:/, "șirul începe cu 1 Samuel 1");
+assert.match(ordered[ordered.length - 1].ref, /^2 Samuel 2[34]/, "șirul se termină la finalul 2 Samuel");
+
 console.log(`Flashcards: ${F.CARDS.length} de întrebări cu câte 3 variante, ok`);
