@@ -37,7 +37,7 @@ function loadTracker({ token = 'token' } = {}) {
   };
   vm.createContext(context);
   vm.runInContext(`${read('tracker.js')}\nthis.Tracker = Tracker;`, context);
-  return { Tracker: context.Tracker, storage, calls, delays };
+  return { Tracker: context.Tracker, storage, calls, delays, context };
 }
 
 async function checkTracker() {
@@ -56,6 +56,43 @@ async function checkTracker() {
   await assert.rejects(() => noToken.Tracker.fetchOwnProfile(), MESSAGE);
   assert.equal(await noToken.Tracker.fetchOwnScore(), null);
   assert.equal(noToken.calls.length, 0, 'A signed-in user is never queried anonymously');
+}
+
+// La reluarea lecturii se cer doar parcursurile de la cel curent încolo, nu tot
+// istoricul (mii de răspunsuri pe un telefon nou).
+async function checkCycleFilter() {
+  const { Tracker, calls } = loadTracker();
+  await assert.rejects(() => Tracker.fetchUserEvents('Test', 6), MESSAGE);
+  assert.match(calls.at(-1), /&cycle=gte\.6(&|$)/);
+  // Parcursul 0 poate avea rânduri vechi cu cycle null, deci fără filtru.
+  await assert.rejects(() => Tracker.fetchUserEvents('Test', 0), MESSAGE);
+  assert.doesNotMatch(calls.at(-1), /cycle=gte/);
+  await assert.rejects(() => Tracker.fetchUserEvents('Test', null), MESSAGE);
+  assert.doesNotMatch(calls.at(-1), /cycle=gte/, 'An unknown cycle falls back to the full history');
+}
+
+// Funcțiile de citire: un singur apel când există; la refuz (migrare neaplicată)
+// se revine la istoric.
+async function checkReadingRpc() {
+  const hanging = loadTracker();
+  await assert.rejects(() => hanging.Tracker.fetchReadingPosition(), MESSAGE);
+  assert.match(hanging.calls.at(-1), /rpc\/get_reading_position$/);
+
+  const answer = (status, body) => ({ ok: status < 400, status, json: async () => body });
+  const serve = (handler) => {
+    const tracker = loadTracker();
+    tracker.context.fetch = async (url) => { tracker.calls.push(url); return handler(url); };
+    return tracker;
+  };
+  const ready = serve((url) => answer(200, url.endsWith('get_reading_days') ? { days: [20600] } : { cycle: 2 }));
+  assert.equal((await ready.Tracker.fetchReadingPosition()).cycle, 2);
+  assert.equal(JSON.stringify(await ready.Tracker.fetchOwnReadingData()), '{"days":[20600]}');
+  assert.equal(ready.calls.length, 2, 'One request each, no history download');
+
+  const missing = serve((url) => (url.includes('/rpc/') ? answer(404, {})
+    : answer(200, url.includes('/scores?') ? [{ baseline_at: null }] : [])));
+  assert.equal(await missing.Tracker.fetchReadingPosition(), null);
+  assert.equal(JSON.stringify(await missing.Tracker.fetchOwnReadingData()), '{"baselineAt":null,"events":[]}');
 }
 
 async function checkAuth() {
@@ -139,6 +176,8 @@ async function checkGate() {
 
 async function main() {
   await checkTracker();
+  await checkCycleFilter();
+  await checkReadingRpc();
   await checkAuth();
   await checkGate();
   console.log('Request timeouts: a silent server aborts every request, keeps the queue, never queries anonymously, and offers a retry.');

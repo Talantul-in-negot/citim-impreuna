@@ -34,6 +34,7 @@ assert.equal((sql.match(/\(\(e\.recorded_at at time zone 'Europe\/Bucharest'\) -
 console.log(`Reading day: ${cases.length} timezone and 03:00 boundary cases passed.`);
 
 // Aceeași lungime a streakului poate include sau nu ziua curentă.
+vm.runInContext(source.match(/function streakFromDays\([^]*?\n}/)[0], sandbox);
 vm.runInContext(source.match(/function calculateReadingStreak\([^]*?\n}/)[0], sandbox);
 vm.runInContext(source.match(/function renderReadingStreak\([^]*?\n}/)[0], sandbox);
 for (const name of ['streakMonthOf', 'buildStreakMonth']) {

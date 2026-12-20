@@ -58,6 +58,7 @@ async function checkCloudReconciliation() {
     STORAGE_SYNCED: 'ci_progress_synced', localStorage: { setItem: () => {} }, Auth: { getUserId: () => 'owner' },
     Tracker: {
       enabled: true, flush: async () => {}, hasPendingEvents: () => false, takeUnseenRejections: () => 0,
+      fetchReadingPosition: async () => null, // funcția lipsește: se folosește istoricul
       fetchUserEvents: async () => answered([0, 1, 2, 3, 4, 10, 11]),
       fetchOwnCycle: async () => 1,
     },
@@ -65,6 +66,9 @@ async function checkCloudReconciliation() {
     pageHadMistakeBeforeCompletion: () => false,
     setPageMistake: () => {}, clearPageMistake: () => {},
   });
+  const askedFrom = [];
+  const fetchEvents = context.Tracker.fetchUserEvents;
+  context.Tracker.fetchUserEvents = async (name, from) => { askedFrom.push(from); return fetchEvents(name, from); };
   const fn = source.match(/async function syncProgressFromCloud\([^]*?\n}/);
   assert(fn);
   vm.runInContext(fn[0], context);
@@ -72,6 +76,7 @@ async function checkCloudReconciliation() {
   assert.equal(context.cycle, 1, 'Server cycle repairs a premature local restart');
   assert.equal(context.page, 1, 'Reconciliation must resume at the missing page');
   assert.equal(context.progressSynced, true);
+  assert.deepEqual(askedFrom, [1], 'Only the server cycle onwards is downloaded');
 
   context.progressSynced = false;
   context.cycle = 2;
@@ -101,6 +106,21 @@ async function checkCloudReconciliation() {
   await context.syncProgressFromCloud();
   assert.equal(context.cycle, 3, 'A new cloud cycle starts even without events');
   assert.equal(context.page, 0);
+
+  // Cu funcția de pe server nu se mai descarcă istoricul, iar pagina e a serverului.
+  context.Tracker.fetchUserEvents = async () => { throw new Error('No history download when the server answers'); };
+  context.Tracker.fetchOwnCycle = async () => { throw new Error('The position already carries the cycle'); };
+  context.Tracker.fetchReadingPosition = async () => ({
+    cycle: 4, next_ref: verses[5].ref, events: answered([0, 1, 2, 3, 4], 4),
+  });
+  context.progressSynced = false;
+  context.page = 0;
+  await context.syncProgressFromCloud();
+  assert.equal(context.progressSynced, true);
+  assert.equal(context.cycle, 4);
+  assert.equal(context.page, 1, 'The page comes from the server');
+  assert.deepEqual([...context.solvedThisCycle], [0]);
+  assert.equal(context.correctThisCycle.size, 5);
   console.log('Progress resume: gaps, premature completion, server cycles and pending uploads checked.');
 }
 checkCloudReconciliation().catch((error) => { console.error(error); process.exitCode = 1; });

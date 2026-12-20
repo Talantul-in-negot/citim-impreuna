@@ -47,7 +47,9 @@ async function main() {
     // (check-table-grants-and-rate-limit.js); aici un singur cont parcurge
     // instant mai multe cărți, adică mult peste 1000 de răspunsuri corecte.
     const RATE_LIMIT_FILE = '20261119_02_event_rate_limit.sql';
-    for (const file of files.filter(file => !newFiles.includes(file) && file !== RATE_LIMIT_FILE)) {
+    // Folosește next_reading_page din 20261110_02, deci vine după categorii.
+    const READING_STATE_FILE = '20261221_01_reading_state.sql';
+    for (const file of files.filter(file => !newFiles.includes(file) && ![RATE_LIMIT_FILE, READING_STATE_FILE].includes(file))) {
       await db.exec(fs.readFileSync(path.join(ROOT, 'supabase', file), 'utf8'));
     }
     await db.query('insert into auth.users(id,email) values ($1,$2),($3,$4)', [A, 'a@citim.app', B, 'b@citim.app']);
@@ -62,6 +64,7 @@ async function main() {
     for (const file of newFiles) await db.exec(fs.readFileSync(path.join(ROOT, 'supabase', file), 'utf8'));
     // 20261126_01 aplică răspunsurile alese de mână peste cheia din 20261110_01.
     await db.exec(fs.readFileSync(path.join(ROOT, 'supabase', '20261126_01_epistle_curated_answers.sql'), 'utf8'));
+    await db.exec(fs.readFileSync(path.join(ROOT, 'supabase', READING_STATE_FILE), 'utf8'));
     assert.deepEqual((await db.query('select user_id,points,current_cycle from public.scores order by user_id')).rows, before);
     assert.equal(await scalar('select count(*) from public.verse_answers'), 2191);
     answerRows = (await db.query('select verse_ref,answer,page_index from public.verse_answers order by ordinal')).rows;

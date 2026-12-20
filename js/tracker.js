@@ -383,7 +383,9 @@ const Tracker = (() => {
     return bufferedEvents.concat(readQueue()).some((evt) => evt[EVENT_OWNER_FIELD] === userId);
   }
 
-  async function fetchUserEvents(userName) {
+  // `fromCycle` = parcursul curent de pe server: reluarea lecturii nu are nevoie
+  // de cele dinainte. 0 sau necunoscut aduce tot (rânduri vechi au cycle null).
+  async function fetchUserEvents(userName, fromCycle) {
     if (!enabled || !userName) return [];
     const userId = currentUserId();
     if (!userId) return [];
@@ -399,6 +401,7 @@ const Tracker = (() => {
         `${SUPABASE_URL}/rest/v1/events` +
         `?select=verse_ref,correct,created_at,cycle,answer,chosen,epistle_revision` +
         `&user_id=eq.${encodeURIComponent(userId)}` +
+        (fromCycle > 0 ? `&cycle=gte.${fromCycle}` : "") +
         `&order=created_at.desc,id.desc&limit=${PAGE}&offset=${offset}`;
       const res = await request(url, { headers: await authHeaders() });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -407,6 +410,23 @@ const Tracker = (() => {
       if (rows.length < PAGE) break;
     }
     return all;
+  }
+
+  // Funcțiile de citire din 20261221_01. Null = serverul a refuzat cererea
+  // (ex. migrare neaplicată): apelantul revine la descărcarea istoricului.
+  // O rețea căzută aruncă mai departe, ca orice altă cerere.
+  async function ownRpc(name) {
+    const res = await request(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+      method: "POST",
+      headers: await authHeaders({ "Content-Type": "application/json" }),
+      body: "{}",
+    });
+    return res.ok ? { data: await res.json() } : null;
+  }
+
+  async function fetchReadingPosition() {
+    if (!enabled || !currentUserId()) return null;
+    return (await ownRpc("get_reading_position"))?.data ?? null;
   }
 
   // Clasamentul agregat: un singur rând per utilizator (user_id, user_name,
@@ -461,6 +481,8 @@ const Tracker = (() => {
   async function fetchOwnReadingData() {
     const userId = currentUserId();
     if (!userId) return null;
+    const summary = await ownRpc("get_reading_days");
+    if (summary) return summary.data; // {days} sau null pentru un cont fără scor
     const scoreRes = await request(
       `${SUPABASE_URL}/rest/v1/scores?select=baseline_at&user_id=eq.${encodeURIComponent(userId)}`,
       { headers: await authHeaders() }
@@ -578,5 +600,5 @@ const Tracker = (() => {
     refreshScore();
   });
 
-  return { enabled, log, flush, hasPendingEvents, takeUnseenRejections, refreshScore, fetchUserEvents, fetchScores, fetchOwnScore, fetchOwnCycle, fetchOwnReadingData, fetchOwnProfile, saveCategory };
+  return { enabled, log, flush, hasPendingEvents, takeUnseenRejections, refreshScore, fetchUserEvents, fetchReadingPosition, fetchScores, fetchOwnScore, fetchOwnCycle, fetchOwnReadingData, fetchOwnProfile, saveCategory };
 })();

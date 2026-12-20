@@ -645,6 +645,12 @@ function calculateReadingStreak(events, baselineAt) {
       qualifyingDays.add(day);
     }
   }
+  return streakFromDays(qualifyingDays);
+}
+
+// Șirul curent și recordul din zilele cu un capitol terminat (de la server
+// sau calculate mai sus din evenimente).
+function streakFromDays(qualifyingDays) {
 
   let cursor = readingDayNumber(Date.now());
   const today = cursor;
@@ -813,7 +819,9 @@ async function refreshReadingStreak({ afterWrite = false } = {}) {
       const readingData = await Tracker.fetchOwnReadingData();
       if (requestedOwner !== Auth.getUserId()) return;
       if (!readingData) return;
-      readingStreakStatus = calculateReadingStreak(readingData.events, readingData.baselineAt);
+      readingStreakStatus = readingData.days
+        ? streakFromDays(new Set(readingData.days))
+        : calculateReadingStreak(readingData.events, readingData.baselineAt);
       readingStreakDays = readingStreakStatus.days;
       renderReadingStreak();
       const milestoneShown = maybeCelebrateStreak(readingStreakStatus);
@@ -1684,7 +1692,13 @@ async function syncProgressFromCloud() {
     // Nu înlocuim progresul local cu o copie cloud incompletă cât timp există
     // răspunsuri ale contului care încă așteaptă trimiterea.
     if (Tracker.hasPendingEvents()) throw new Error("Progress upload pending");
-    const events = await Tracker.fetchUserEvents(userName);
+    // Serverul trimite parcursul curent pe scurt. Dacă nu poate (funcție lipsă
+    // sau eroare), se descarcă răspunsurile din ciclul curent, ca înainte.
+    const position = await Tracker.fetchReadingPosition();
+    if (requestedOwner !== Auth.getUserId()) return;
+    const serverCycle = position ? position.cycle : await Tracker.fetchOwnCycle();
+    if (requestedOwner !== Auth.getUserId()) return;
+    const events = position ? position.events : await Tracker.fetchUserEvents(userName, serverCycle);
     if (requestedOwner !== Auth.getUserId()) return;
     refreshReadingStreak();
 
@@ -1698,8 +1712,6 @@ async function syncProgressFromCloud() {
       const c = e.cycle == null ? 0 : e.cycle;
       if (c > cloudCycle) cloudCycle = c;
     }
-    const serverCycle = await Tracker.fetchOwnCycle();
-    if (requestedOwner !== Auth.getUserId()) return;
     // Un final afișat prematur poate lăsa ciclul LOCAL înaintea serverului.
     // După trimiterea cozii, serverul decide; altfel golurile nu se mai repară.
     const newCycle = Math.max(cloudCycle, serverCycle ?? cycle);
@@ -1722,7 +1734,8 @@ async function syncProgressFromCloud() {
       .map((e) => e.verse_ref));
     saveSolvedThisCycle();
 
-    const resume = resumePageFromEvents(events, cycle);
+    // Pagina o stabilește serverul, după aceeași regulă cu care acceptă răspunsurile.
+    const resume = REF_PAGE.get(position?.next_ref) ?? resumePageFromEvents(events, cycle);
     if (resume >= 0) {
       page = resume;
     } else if (cycleChanged) {
