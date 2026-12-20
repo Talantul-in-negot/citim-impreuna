@@ -1,7 +1,7 @@
 // Keep these URLs in lock-step with the cache-busted URLs in index.html.
 // CacheStorage matches query strings, so precaching `js/app.js` does not make
 // `js/app.js?v=N` available on a fresh offline install.
-const CACHE = "citim-impreuna-v194";
+const CACHE = "citim-impreuna-v195";
 const ASSETS = [
   ".",
   "index.html",
@@ -9,19 +9,19 @@ const ASSETS = [
   "js/vendor/supabase.min.js?v=1",
   "js/config.js?v=44",
   "js/auth.js?v=51",
-  "js/scenes.js?v=48",
+  "js/scenes.js?v=49",
   "js/verses-1samuel.js?v=49",
   "js/verses-2samuel.js?v=47",
   "js/verses.js?v=44",
   "js/verses-epistles.js?v=3",
   "js/reading-path.js?v=1",
-  "js/tracker.js?v=61",
+  "js/tracker.js?v=62",
   "js/pagination.js?v=1",
   "js/flashcard-art.js?v=6",
   "js/flashcard-progress.js?v=4",
   "js/flashcard-celebrate.js?v=3",
   "js/flashcards.js?v=27",
-  "js/app.js?v=114",
+  "js/app.js?v=115",
   "../shared/statistici.v1.js?v=9",
   "../shared/robotel.v2.js?v=16",
   "js/robotel-ajutor.js?v=9",
@@ -32,7 +32,10 @@ const ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)));
+  // `no-cache`: copiile HTTP vechi (max-age=600 pe GitHub Pages) se verifică la
+  // server, altfel ar ajunge în noul CACHE.
+  event.waitUntil(caches.open(CACHE).then((cache) =>
+    cache.addAll(ASSETS.map((url) => new Request(url, { cache: "no-cache" })))));
   self.skipWaiting();
 });
 
@@ -47,40 +50,67 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Fișierele care se schimbă doar la o publicare: se dau imediat de pe telefon.
+const STATIC = ["script", "style", "image", "font"];
+// Cât așteaptă pagina rețeaua, dacă telefonul are deja o copie.
+const PAGE_WAIT_MS = 3000;
+
+// Doar răspunsurile bune intră în cache. Un 404/500 servit în timpul unui
+// deploy ar deveni altfel varianta folosită până la următorul CACHE nou.
+async function fromNetwork(request, cacheMode) {
+  const response = await fetch(request, { cache: cacheMode });
+  if (response.ok) {
+    const copy = response.clone();
+    caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+  }
+  return response;
+}
+
+async function offlineCopy(request) {
+  const exact = await caches.match(request);
+  if (exact) return exact;
+  // După o publicare nouă, index.html poate cere js/app.js?v=N+1 pe care
+  // cache-ul (încă pe ?v=N) nu-l are, iar o singură cerere eșuată lasă
+  // aplicația moartă offline. Pentru scripturi și stiluri servim, ca
+  // ultimă soluție, aceeași cale dintr-o versiune anterioară.
+  if (/\/(js|css)\//.test(new URL(request.url).pathname)) {
+    return caches.match(request, { ignoreSearch: true });
+  }
+  return undefined;
+}
+
+// O versiune nouă are alt ?v=, deci altă adresă: copia de pe telefon nu o
+// ascunde. În fundal întrebăm serverul dacă fișierul s-a schimbat (de obicei
+// răspunde 304, fără conținut), ca o copie greșită să se repare singură.
+async function staticFile(event) {
+  const { request } = event;
+  const cached = await (await caches.open(CACHE)).match(request);
+  const network = fromNetwork(request, "no-cache");
+  if (!cached) return network.catch(() => offlineCopy(request));
+  event.waitUntil(network.catch(() => {}));
+  return cached;
+}
+
+// Pagina și restul: rețea întâi, ca actualizările să apară imediat. `no-store`
+// ocolește și cache-ul HTTP al browserului, care altfel ar întoarce o pagină veche.
+async function networkFirst(event) {
+  const { request } = event;
+  const network = fromNetwork(request, "no-store");
+  if (request.mode !== "navigate") return network.catch(() => offlineCopy(request));
+  event.waitUntil(network.catch(() => {}));
+  let timer;
+  const slow = new Promise((resolve) => { timer = setTimeout(resolve, PAGE_WAIT_MS); });
+  const response = await Promise.race([network.catch(() => undefined), slow]);
+  clearTimeout(timer);
+  return response || (await offlineCopy(request)) || network;
+}
+
 self.addEventListener("fetch", (event) => {
   // Doar fișierele proprii (GET); apelurile către Supabase trec neatinse
   // (cache.put nu acceptă POST, iar statisticile nu trebuie servite din cache).
-  if (event.request.method !== "GET" || !event.request.url.startsWith(self.location.origin)) {
-    return;
-  }
-  // Rețea întâi, ca actualizările să apară imediat; recurge la cache doar offline.
-  // `cache: "no-store"` ocolește și cache-ul HTTP obișnuit al browserului —
-  // fără el, "rețea întâi" tot putea întoarce un răspuns vechi din cache-ul
-  // browserului cât timp Cache-Control (max-age=600 pe GitHub Pages) nu
-  // expirase, chiar dacă acest fetch handler rula corect.
-  event.respondWith(
-    fetch(event.request, { cache: "no-store" })
-      .then((response) => {
-        // Doar răspunsurile bune intră în cache. Un 404/500 servit în timpul
-        // unui deploy ar deveni altfel varianta offline, până la următorul
-        // CACHE nou.
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-        }
-        return response;
-      })
-      .catch(async () => {
-        const exact = await caches.match(event.request);
-        if (exact) return exact;
-        // După o publicare nouă, index.html poate cere js/app.js?v=N+1 pe care
-        // cache-ul (încă pe ?v=N) nu-l are, iar o singură cerere eșuată lasă
-        // aplicația moartă offline. Pentru scripturi și stiluri servim, ca
-        // ultimă soluție, aceeași cale dintr-o versiune anterioară.
-        if (/\/(js|css)\//.test(new URL(event.request.url).pathname)) {
-          return caches.match(event.request, { ignoreSearch: true });
-        }
-        return undefined;
-      })
-  );
+  const { request } = event;
+  if (request.method !== "GET" || !request.url.startsWith(self.location.origin)) return;
+  // Pe serverul local fișierele se schimbă fără ?v= nou.
+  const local = self.location.hostname === "localhost";
+  event.respondWith(STATIC.includes(request.destination) && !local ? staticFile(event) : networkFirst(event));
 });

@@ -58,12 +58,12 @@ async function checkCloudReconciliation() {
     answersGiven: 0, readingScreen: true,
     STORAGE_SYNCED: 'ci_progress_synced', localStorage: { setItem: () => {} }, Auth: { getUserId: () => 'owner' },
     Tracker: {
-      enabled: true, flush: async () => {}, needsResync: () => context.behind, resyncDone: () => { context.behind = false; }, hasPendingEvents: () => false, takeUnseenRejections: () => 0,
+      enabled: true, flush: async () => {}, sends: () => context.sends ?? 0, needsResync: () => context.behind, resyncDone: () => { context.behind = false; }, hasPendingEvents: () => false, takeUnseenRejections: () => 0,
       fetchReadingPosition: async () => null, // funcția lipsește: se folosește istoricul
       fetchUserEvents: async () => answered([0, 1, 2, 3, 4, 10, 11]),
       fetchOwnCycle: async () => 1,
     },
-    refreshAndSyncScore: async () => {}, refreshReadingStreak: async () => {}, saveSolvedThisCycle: () => {},
+    scoreReadAt: 0, scoreReads: 0, syncScoreFromServer: async () => { context.scoreReads += 1; }, refreshReadingStreak: async () => {}, saveSolvedThisCycle: () => {},
     pageHadMistakeBeforeCompletion: () => false,
     setPageMistake: () => {}, clearPageMistake: () => {},
   });
@@ -157,12 +157,15 @@ async function checkCloudReconciliation() {
   context.Tracker.takeUnseenRejections = () => 0;
 
   // Un răspuns dat în timpul sincronizării nu e șters de copia mai veche.
+  assert.equal(context.scoreReads, 0, 'The score read at the start of the session is still current');
   const before = { page: context.page, correct: context.correctThisCycle };
-  context.refreshAndSyncScore = async () => { context.answersGiven += 1; };
+  context.sends = 1; // a plecat ceva după citirea punctajului: se cere din nou
+  context.syncScoreFromServer = async () => { context.scoreReads += 1; context.answersGiven += 1; };
   await resync();
   assert.equal(context.progressSynced, false, 'An outdated copy must be requested again');
   assert.equal(context.page, before.page);
   assert.equal(context.correctThisCycle, before.correct);
+  assert.equal(context.scoreReads, 1, 'Newly sent answers require a fresh score');
   console.log('Progress resume: gaps, premature completion, server cycles and pending uploads checked.');
 }
 checkCloudReconciliation().catch((error) => { console.error(error); process.exitCode = 1; });

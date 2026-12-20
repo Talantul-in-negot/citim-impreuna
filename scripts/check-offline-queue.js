@@ -11,8 +11,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'tracker.js'), '
 const USER = 'user-1';
 let currentUser = USER;
 
-function load(server) {
-  const storage = new Map();
+function load(server, { storage = new Map(), navigator = {} } = {}) {
   const calls = [];
   let uuid = 0;
   const context = {
@@ -24,7 +23,7 @@ function load(server) {
       setItem: (k, v) => storage.set(k, String(v)),
       removeItem: (k) => storage.delete(k),
     },
-    navigator: {},
+    navigator,
     crypto: { randomUUID: () => `id-${++uuid}` },
     window: { addEventListener: () => {} },
     setTimeout: (fn) => { fn(); return 0; },
@@ -160,6 +159,45 @@ async function main() {
     currentUser = USER;
     Tracker.resyncDone();
     assert.equal(Tracker.needsResync(), false);
+  }
+
+  // 7) Aplicația se închide cât timp altă pagină se trimite: răspunsul nou e deja pe
+  //    telefon și pleacă, o singură dată, la următoarea deschidere.
+  for (const webLocks of [true, false]) {
+    let chain = Promise.resolve();
+    const locks = { request: (_, run) => { const p = chain.then(run); chain = p.catch(() => {}); return p; } };
+    const hanging = load(() => new Promise(() => {}), { navigator: webLocks ? { locks } : {} });
+    seed(hanging.Tracker, ['P1']);
+    hanging.Tracker.flush();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(hanging.calls.length, 1, 'The first page is being sent');
+    seed(hanging.Tracker, ['P2']);
+    hanging.storage.delete('ci_pending_events_lock'); // lacătul expiră după închidere
+    const sent = [];
+    const reopened = load((_, body) => {
+      sent.push(...body.map((e) => e.verse_ref));
+      return response(201, body.map((e) => ({ client_event_id: e.client_event_id })));
+    }, { storage: hanging.storage });
+    assert.equal(reopened.Tracker.hasPendingEvents(), true);
+    await reopened.Tracker.flush();
+    assert.deepEqual(sent, ['P1', 'P2'], 'An answer given during an upload must survive closing the app');
+    assert.equal(reopened.Tracker.hasPendingEvents(), false);
+    assert.equal(reopened.Tracker.sends(), 1);
+  }
+
+  // 8) Memoria telefonului e plină: răspunsul rămâne în buffer și pleacă mai târziu.
+  {
+    const { Tracker, storage, calls } = load((_, body) => response(201, body.map((e) => ({ client_event_id: e.client_event_id }))));
+    const set = storage.set.bind(storage);
+    storage.set = () => { throw new Error('QuotaExceededError'); };
+    seed(Tracker, ['F1']);
+    await Tracker.flush();
+    assert.equal(calls.length, 0);
+    assert.equal(Tracker.hasPendingEvents(), true, 'A full phone must not drop the answer');
+    storage.set = set;
+    await Tracker.flush();
+    assert.equal(calls.length, 1);
+    assert.equal(Tracker.hasPendingEvents(), false);
   }
 
   console.log('Offline queue: stale answers quarantined without blocking, transient errors preserved, first category saves with a pending queue.');

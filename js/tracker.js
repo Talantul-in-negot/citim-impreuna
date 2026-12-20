@@ -4,6 +4,10 @@
 const Tracker = (() => {
   const QUEUE_KEY = "ci_pending_events";
   const QUEUE_LOCK_KEY = "ci_pending_events_lock";
+  // Copia pe disc a bufferului din memorie: cât timp o trimitere ține lacătul
+  // cozii, un răspuns nou ar sta altfel doar în memorie și s-ar pierde la
+  // închiderea aplicației.
+  const UNSAVED_KEY = "ci_unsaved_events";
   // Răspunsuri pe care serverul le-a refuzat DEFINITIV (categorie/revizie/ciclu/
   // pagină schimbată între timp, verset necunoscut). Nu se mai trimit și nu se
   // reștampilează niciodată cu valori noi, dar nici nu se șterg în tăcere: se
@@ -42,6 +46,8 @@ const Tracker = (() => {
   let scoreRefreshPromise = null;
   let bufferedEvents = [];
   let bufferedDrainTimer = null;
+  // Crește la fiecare trimitere acceptată: un punctaj citit înainte e depășit.
+  let sentCount = 0;
 
   const REQUEST_TIMEOUT_MS = 15000;
   const NETWORK_MESSAGE = "Nu pot contacta serverul. Verifică internetul și încearcă din nou.";
@@ -166,7 +172,11 @@ const Tracker = (() => {
     const existing = lockRecord();
     if (existing && existing.owner !== tabId && existing.expiresAt > now) return false;
     const mine = { owner: tabId, expiresAt: now + LOCK_TTL_MS };
-    localStorage.setItem(QUEUE_LOCK_KEY, JSON.stringify(mine));
+    try {
+      localStorage.setItem(QUEUE_LOCK_KEY, JSON.stringify(mine));
+    } catch {
+      return true; // memoria e plină: trimiterea cozii e singura care o eliberează
+    }
     return lockRecord()?.owner === tabId;
   }
 
@@ -194,38 +204,59 @@ const Tracker = (() => {
     }, 100);
   }
 
+  function readUnsaved() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(UNSAVED_KEY));
+      return Array.isArray(raw) ? raw.filter((evt) => evt && typeof evt[EVENT_ID_FIELD] === "string") : [];
+    } catch {
+      return [];
+    }
+  }
+
   async function drainBufferedEvents() {
-    if (bufferedEvents.length === 0) return false;
-    const pending = bufferedEvents;
-    bufferedEvents = [];
+    if (bufferedEvents.length === 0 && readUnsaved().length === 0) return false;
     const result = await withQueueLock(() => {
-      writeQueue(readQueue().concat(pending));
+      // Fără await aici: bufferul și copia lui trec în coadă dintr-o singură
+      // mișcare. Copia poate avea și răspunsuri rămase de la o închidere.
+      const queue = readQueue();
+      const known = new Set(queue.map((evt) => evt[EVENT_ID_FIELD]));
+      for (const evt of readUnsaved().concat(bufferedEvents)) {
+        if (known.has(evt[EVENT_ID_FIELD])) continue;
+        known.add(evt[EVENT_ID_FIELD]);
+        queue.push(evt);
+      }
+      try {
+        writeQueue(queue);
+      } catch {
+        return false; // memoria telefonului e plină: rămân în buffer
+      }
+      bufferedEvents = [];
+      localStorage.removeItem(UNSAVED_KEY);
       return true;
     });
-    if (result !== true) {
-      // Lacătul de rezervă e ocupat — evenimentele se întorc în buffer, în
-      // ordinea originală, și se reîncearcă la următorul tick.
-      bufferedEvents = pending.concat(bufferedEvents);
-      scheduleBufferedDrain();
-      return false;
-    }
-    return true;
+    // Lacătul de rezervă e ocupat: se reîncearcă la următorul tick.
+    if (result === LOCK_BUSY) scheduleBufferedDrain();
+    return result === true;
   }
 
   // Scrierea în coadă are nevoie de lacăt (asincron), dar log() rămâne sincron:
-  // evenimentul intră într-un buffer în memorie și e persistat de drenajul
-  // următor. flush() drenează întâi bufferul, deci un log() imediat urmat de
+  // evenimentul intră într-un buffer, cu copie imediată pe disc, și e mutat în
+  // coadă de drenajul următor. flush() drenează întâi bufferul, deci un log() imediat urmat de
   // flush() — cazul din checkAnswers() — trimite tot.
   function log(evt) {
     if (!enabled) return;
     const ownerId = currentUserId();
-    bufferedEvents.push({
+    const event = {
       ...evt,
       // păstrează momentul real al răspunsului, chiar dacă trimiterea se face mai târziu
       created_at: new Date().toISOString(),
       [EVENT_ID_FIELD]: makeEventId(),
       [EVENT_OWNER_FIELD]: ownerId || null,
-    });
+    };
+    bufferedEvents.push(event);
+    try {
+      localStorage.setItem(UNSAVED_KEY, JSON.stringify(readUnsaved().concat(event)));
+    } catch { /* memoria telefonului e plină: rămâne în buffer */ }
     scheduleBufferedDrain();
   }
 
@@ -305,6 +336,7 @@ const Tracker = (() => {
     for (const evt of batch) {
       const res = await postEvents([evt], userId);
       if (res.ok) {
+        sentCount += 1;
         await noteIgnored(res, [evt], userId);
         removeFromQueue([evt]);
         sentAny = true;
@@ -352,6 +384,7 @@ const Tracker = (() => {
             }
             // Evenimente adăugate în timpul trimiterii sunt procesate în următoarea
             // iterație înainte ca apelantul să poată citi scorul serverului.
+            sentCount += 1;
             await noteIgnored(res, batch, userId);
             removeFromQueue(batch);
             sentAny = true;
@@ -398,7 +431,7 @@ const Tracker = (() => {
   function hasPendingEvents() {
     const userId = currentUserId();
     if (!userId) return false;
-    return bufferedEvents.concat(readQueue()).some((evt) => evt[EVENT_OWNER_FIELD] === userId);
+    return bufferedEvents.concat(readUnsaved(), readQueue()).some((evt) => evt[EVENT_OWNER_FIELD] === userId);
   }
 
   // `fromCycle` = parcursul curent de pe server: reluarea lecturii nu are nevoie
@@ -618,5 +651,5 @@ const Tracker = (() => {
     refreshScore();
   });
 
-  return { enabled, log, flush, hasPendingEvents, needsResync, resyncDone, takeUnseenRejections, refreshScore, fetchUserEvents, fetchReadingPosition, fetchScores, fetchOwnScore, fetchOwnCycle, fetchOwnReadingData, fetchOwnProfile, saveCategory };
+  return { enabled, log, flush, sends: () => sentCount, hasPendingEvents, needsResync, resyncDone, takeUnseenRejections, refreshScore, fetchUserEvents, fetchReadingPosition, fetchScores, fetchOwnScore, fetchOwnCycle, fetchOwnReadingData, fetchOwnProfile, saveCategory };
 })();

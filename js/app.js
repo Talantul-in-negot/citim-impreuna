@@ -603,23 +603,23 @@ function showMilestone(m) {
   document.dispatchEvent(new CustomEvent("robotel:bucurie"));
 }
 
+// Câte trimiteri fuseseră acceptate când s-a cerut ultimul punctaj (-1 = necitit):
+// dacă între timp au plecat altele, punctajul trebuie cerut din nou.
+let scoreReadAt = -1;
+
 async function syncScoreFromServer() {
   const owner = Auth.getUserId();
+  const sends = Tracker.sends();
+  scoreReadAt = -1;
   const serverScore = await Tracker.fetchOwnScore();
   if (owner !== Auth.getUserId()) return;
   if (!Number.isFinite(serverScore) || serverScore < 0) return;
+  scoreReadAt = sends;
   score = serverScore;
   renderScore();
   save();
 }
 
-async function refreshAndSyncScore() {
-  if (!Tracker.enabled || !userName) return;
-  await Tracker.flush();
-  // Triggerul din Supabase actualizeaza scorul la fiecare eveniment nou.
-  // Citim apoi totalul autoritativ, inclusiv daca a fost corectat din server.
-  await syncScoreFromServer();
-}
 
 function readingDayNumber(timestamp) {
   const date = new Date(timestamp);
@@ -1742,7 +1742,9 @@ async function syncProgressFromCloud() {
 
     // Nu calculam scorul din evenimente in browser: totalul serverului include
     // baseline-ul si bonusurile, deci ramane identic cu cel din clasament.
-    await refreshAndSyncScore();
+    // Triggerul din Supabase îl actualizează la fiecare răspuns trimis, deci îl
+    // cerem din nou doar dacă a plecat ceva după ultima citire.
+    if (scoreReadAt !== Tracker.sends()) await syncScoreFromServer();
     if (requestedOwner !== Auth.getUserId()) return;
     // Un răspuns dat între timp nu e în copia primită: o cerem din nou.
     if (answersGiven !== answersBefore) throw new Error("Answered during sync");
@@ -1813,8 +1815,6 @@ async function syncSessionFromCloud() {
     if (!await loadReadingProfile(owner) || owner !== Auth.getUserId()) return;
     el.categoryModal.hidden = true;
     hideAuthModal();
-    await refreshAndSyncScore();
-    if (owner !== Auth.getUserId()) return;
     for (let attempt = 0; attempt < 3; attempt++) {
       progressSynced = false;
       await syncProgressFromCloud();

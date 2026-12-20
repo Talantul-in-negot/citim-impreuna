@@ -18,12 +18,13 @@ async function main() {
     categorySaving: false, sessionSyncPromise: null, sessionSyncOwner: null,
     progressLoading: false, progressWaitOver: false, PROGRESS_WAIT_MS: 5000, updateCheckButton: () => {},
     setTimeout: () => 0, clearTimeout: () => {},
-    Tracker: { fetchOwnScore: async () => 0 },
+    sent: 0, Tracker: { fetchOwnScore: async () => 0, sends: () => context.sent },
     guardAgainstAccountSwitch: () => { context.score = 0; storage.set('ci_user', owner); },
     loadReadingProfile: async () => false,
-    refreshAndSyncScore: () => { throw new Error('No category: reading sync must remain gated'); },
+    syncProgressFromCloud: () => { throw new Error('No category: reading sync must remain gated'); },
   };
   vm.createContext(context);
+  vm.runInContext(source.match(/let scoreReadAt = -1;/)[0], context);
   for (const name of ['renderScore', 'syncScoreFromServer', 'syncSessionFromCloud']) {
     const match = source.match(new RegExp(`(?:async )?function ${name}\\([^]*?\\n}`));
     assert(match, name);
@@ -36,12 +37,21 @@ async function main() {
   assert.equal(context.el.score.textContent, 0, 'The category gate must not hide the authoritative zero');
   assert.equal(context.saves, 1);
 
+  // Punctajul reține câte trimiteri erau acceptate la cerere, nu la răspuns.
+  const readAt = () => vm.runInContext('scoreReadAt', context);
+  assert.equal(readAt(), 0);
+  context.sent = 4;
+  context.Tracker.fetchOwnScore = async () => { context.sent = 5; return 0; };
+  await context.syncScoreFromServer();
+  assert.equal(readAt(), 4, 'A score requested before a send is outdated');
+
   // Același cont poate afișa propriul scor salvat când rețeaua e indisponibilă.
   context.score = 120;
   context.Tracker.fetchOwnScore = async () => null;
   await context.syncScoreFromServer();
   context.renderScore();
   assert.equal(context.el.score.textContent, 120);
+  assert.equal(readAt(), -1, 'A failed read must be repeated');
 
   let finishRequest;
   context.Tracker.fetchOwnScore = () => new Promise(resolve => { finishRequest = resolve; });

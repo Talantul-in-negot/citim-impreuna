@@ -109,6 +109,9 @@ jobs:
       - name: A silent server cannot freeze the app
         run: npm run check:request-timeouts
 
+      - name: Cached files open the app at once, new versions still arrive
+        run: npm run check:service-worker
+
       # Catalogul live de versete (folosit de triggerul events_validate_citim_insert)
       # trebuie să conțină epistolele, altfel serverul le respinge.
       - name: Epistles are added to the live verse catalog

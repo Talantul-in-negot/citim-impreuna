@@ -21,18 +21,28 @@ const BACKDROP_FOR_SCENE = {
 const BACKDROPS = new Map();
 let activeBackdrop = null;
 
-Object.entries(BACKDROP_SOURCES).forEach(([name, src]) => {
-  const image = new Image();
-  image.src = src;
-  BACKDROPS.set(name, image);
-});
+// Imaginea se descarca abia cand apare prima scena care o foloseste: toate cinci
+// au circa 1 MB. Pana soseste se vede cerul desenat.
+function backdropFor(sceneId) {
+  const name = BACKDROP_FOR_SCENE[sceneId];
+  if (!name) return null;
+  if (!BACKDROPS.has(name)) {
+    const image = new Image();
+    // cu „reduce motion” fundalul e desenat o singura data, deci se redeseneaza
+    image.onload = () => SceneEngine.redrawStatic();
+    image.src = BACKDROP_SOURCES[name];
+    BACKDROPS.set(name, image);
+  }
+  const image = BACKDROPS.get(name);
+  return image.complete && image.naturalWidth ? image : null;
+}
 
 /* ── utilitare ─────────────────────────────────────────────── */
 function rnd(a, b) { return a + Math.random() * (b - a); }
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
 function skyGrad(ctx, w, h, stops) {
-  if (activeBackdrop?.complete && activeBackdrop.naturalWidth) {
+  if (activeBackdrop) {
     const sourceRatio = activeBackdrop.naturalWidth / activeBackdrop.naturalHeight;
     const targetRatio = w / h;
     let sx = 0, sy = 0, sw = activeBackdrop.naturalWidth, sh = activeBackdrop.naturalHeight;
@@ -1112,7 +1122,7 @@ const SceneEngine = (() => {
     if (offsetX) ctx.translate(offsetX, 0);
     if (mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); }
     try {
-      activeBackdrop = BACKDROPS.get(BACKDROP_FOR_SCENE[entry.scene.id]) || null;
+      activeBackdrop = backdropFor(entry.scene.id);
       entry.scene.draw(ctx, w, h, now - entry.start, entry.state);
       drawRefinedDetails(ctx, w, h, now - entry.start, entry.scene.id);
       sceneAtmosphere(ctx, w, h, now - entry.start);
@@ -1160,5 +1170,9 @@ const SceneEngine = (() => {
     if (reducedMotion()) { prev = null; frame(cur.start + STATIC_AT_MS); }
   }
 
-  return { show, frame };
+  function redrawStatic() {
+    if (reducedMotion() && cur) frame(cur.start + STATIC_AT_MS);
+  }
+
+  return { show, frame, redrawStatic };
 })();

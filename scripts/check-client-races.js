@@ -135,7 +135,7 @@ async function checkProgressGate() {
     Tracker: { enabled: true, log: () => { logged += 1; } },
     hasReadingCategory: () => true,
     guardAgainstAccountSwitch() {}, hideAuthModal() {},
-    syncScoreFromServer: async () => {}, refreshAndSyncScore: async () => {},
+    syncScoreFromServer: async () => {},
     loadReadingProfile: async () => true,
     syncProgressFromCloud: () => { const d = deferred(); attempts.push(d); return d.promise; },
   };
