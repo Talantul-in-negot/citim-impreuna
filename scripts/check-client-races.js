@@ -1,8 +1,9 @@
-// Trei curse din client, rulate pe codul real din js/app.js și sw.js:
+// Patru curse din client, rulate pe codul real din js/app.js și sw.js:
 //  1) streakul unui cont nu se refolosește pentru alt cont (nici cu același nume afișat);
 //  2) la înregistrare, categoria se salvează sub categorySaving, ca sincronizarea pornită
 //     de evenimentul de autentificare să nu deschidă fereastra de categorie;
-//  3) service worker-ul servește offline un script/stil dintr-o versiune ?v= anterioară.
+//  3) service worker-ul servește offline un script/stil dintr-o versiune ?v= anterioară;
+//  4) pe un alt telefon, răspunsurile așteaptă progresul din cont (altfel serverul le ignoră fără eroare).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -116,9 +117,102 @@ async function checkServiceWorker() {
   assert.equal(await serve('https://app.test/media/bible-book.jpg?v=3'), undefined, 'Other files keep the exact-match rule');
 }
 
+async function checkProgressGate() {
+  const stored = new Map();
+  let attempts = [];
+  let logged = 0;
+  const context = {
+    userName: 'Nume', categorySaving: false, page: 0, cycle: 0,
+    correctThisCycle: new Set(), solvedThisCycle: new Set(),
+    el: stubElement(), navigator: { onLine: true },
+    localStorage: { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) },
+    setTimeout: (fn) => setImmediate(fn),
+    Auth: { getUserId: () => 'owner' },
+    Tracker: { enabled: true, log: () => { logged += 1; } },
+    hasReadingCategory: () => true,
+    guardAgainstAccountSwitch() {}, hideAuthModal() {},
+    syncScoreFromServer: async () => {}, refreshAndSyncScore: async () => {},
+    loadReadingProfile: async () => true,
+    syncProgressFromCloud: () => { const d = deferred(); attempts.push(d); return d.promise; },
+  };
+  vm.createContext(context);
+  vm.runInContext(`let sessionSyncPromise = null; let sessionSyncOwner = null; let progressSynced = false;
+    ${pick(app, /const STORAGE_SYNCED = [^]*?let progressLoading = false;/, 'progress gate state')}
+    ${pick(app, /function waitingForProgress\(\)[^]*?\n}/, 'waitingForProgress')}
+    ${pick(app, /function updateCheckButton\(\)[^]*?\n}/, 'updateCheckButton')}
+    ${pick(app, /async function syncSessionFromCloud\(\)[^]*?\n}/, 'syncSessionFromCloud')}
+    ${pick(app, /function checkAnswers\(\)[^]*?\n}/, 'checkAnswers')}`, context);
+  const run = (code) => vm.runInContext(code, context);
+  const button = () => context.el.checkBtn;
+  const settle = async (ok) => {
+    await tick();
+    if (ok) { run('progressSynced = true'); stored.set(run('STORAGE_SYNCED'), 'owner'); } // ca sincronizarea reală
+    attempts.at(-1).resolve();
+    await tick();
+    await tick();
+  };
+
+  // Telefon nou: cât se descarcă istoricul nu pleacă niciun răspuns.
+  let sync = run('syncSessionFromCloud()');
+  await tick();
+  assert.equal(button().disabled, true, 'A new device must not accept answers while progress is loading');
+  assert.match(button().textContent, /Se încarcă/);
+  run('checkAnswers()');
+  assert.equal(logged, 0, 'No answer may be logged before the progress arrives');
+  await settle(true);
+  await sync;
+  assert.equal(button().disabled, false, 'The button must come back after the sync');
+  assert.equal(button().textContent, 'Verifică');
+
+  // Telefon nou, sincronizarea eșuează de trei ori: rămâne blocat, dar se poate reîncerca.
+  stored.clear();
+  attempts = [];
+  sync = run('syncSessionFromCloud()');
+  for (let i = 0; i < 3; i++) { await settle(false); await tick(); }
+  await sync;
+  assert.equal(button().disabled, false, 'The retry button must be clickable');
+  assert.match(button().textContent, /Reîncearcă/);
+  attempts = [];
+  run('checkAnswers()');
+  await tick();
+  assert.equal(logged, 0);
+  assert.equal(attempts.length, 1, 'Clicking retry must start a new sync');
+  await settle(true);
+
+  // Telefon care are deja progresul: fără internet se poate citi ca înainte.
+  stored.set(run('STORAGE_SYNCED'), 'owner');
+  context.navigator.onLine = false;
+  attempts = [];
+  sync = run('syncSessionFromCloud()');
+  await tick();
+  assert.equal(button().disabled, false, 'Offline reading must keep working on a device that has the progress');
+  assert.equal(run('waitingForProgress()'), false);
+  await settle(true);
+  await sync;
+
+  // Același telefon, cu internet: poate fi în urmă față de alt telefon, deci așteaptă.
+  context.navigator.onLine = true;
+  attempts = [];
+  sync = run('syncSessionFromCloud()');
+  await tick();
+  assert.equal(run('waitingForProgress()'), true, 'A stale device must wait for the sync');
+  await settle(true);
+  await sync;
+  assert.equal(run('waitingForProgress()'), false);
+
+  // Fără cont nu se blochează nimic.
+  context.userName = '';
+  stored.clear();
+  assert.equal(run('waitingForProgress()'), false);
+
+  assert.match(pick(app, /async function syncProgressFromCloud\(\)[^]*?\n}/, 'syncProgressFromCloud'),
+    /localStorage\.setItem\(STORAGE_SYNCED, requestedOwner\)/, 'A successful sync must be remembered on the device');
+}
+
 (async () => {
   await checkStreak();
   await checkRegister();
   await checkServiceWorker();
-  console.log('Client races: streak bound to the account, register saves the category under categorySaving, service worker falls back to an older ?v= script offline.');
+  await checkProgressGate();
+  console.log('Client races: streak bound to the account, register saves the category under categorySaving, service worker falls back to an older ?v= script offline, answers wait for the account progress.');
 })().catch((error) => { console.error(error); process.exitCode = 1; });

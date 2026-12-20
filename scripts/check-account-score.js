@@ -16,6 +16,7 @@ async function main() {
     Flashcards: { isUnlocked: points => points >= 100000, devUnlock: () => false, load: () => Promise.resolve(false) },
     saves: 0, save: () => context.saves++,
     categorySaving: false, sessionSyncPromise: null, sessionSyncOwner: null,
+    progressLoading: false, updateCheckButton: () => {},
     Tracker: { fetchOwnScore: async () => 0 },
     guardAgainstAccountSwitch: () => { context.score = 0; storage.set('ci_user', owner); },
     loadReadingProfile: async () => false,

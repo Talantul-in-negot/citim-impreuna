@@ -136,6 +136,9 @@ let categoryReady = false;
 let sessionSyncPromise = null;
 let sessionSyncOwner = null;
 let categorySaving = false;
+// Contul al cărui progres a fost adus cel puțin o dată pe acest dispozitiv.
+const STORAGE_SYNCED = "ci_progress_synced";
+let progressLoading = false;
 // Categoria contului nu s-a putut citi de pe server și nu există o copie locală.
 let profileLoadFailed = false;
 let readingStreakDays = null;
@@ -971,6 +974,7 @@ function renderPage() {
     }
   } else {
     el.checkBtn.hidden = false;
+    updateCheckButton();
     el.nextBtn.hidden = true;
     for (const v of pageVerses) {
       el.container.appendChild(correctThisCycle.has(v.ref) ? buildSolvedVerseCard(v) : buildVerseCard(v));
@@ -990,8 +994,30 @@ function updateSceneBackground(pageVerses) {
   SceneEngine.show(scene, page % 2 === 1);
 }
 
+// Pe un telefon nou (sau rămas în urmă față de altul) pagina locală nu e cea
+// reală. Serverul ignoră fără eroare versetele deja rezolvate într-un parcurs
+// anterior, deci răspunsurile date înainte de sincronizare s-ar pierde.
+// Fără internet, un dispozitiv care are deja progresul citește ca înainte.
+function waitingForProgress() {
+  if (!Tracker.enabled || !userName) return false;
+  if (progressLoading && navigator.onLine !== false) return true;
+  return localStorage.getItem(STORAGE_SYNCED) !== Auth.getUserId()
+    && page === 0 && cycle === 0 && correctThisCycle.size === 0 && solvedThisCycle.size === 0;
+}
+
+function updateCheckButton() {
+  const waiting = waitingForProgress();
+  el.checkBtn.disabled = waiting && progressLoading;
+  el.checkBtn.textContent = !waiting ? "Verifică"
+    : progressLoading ? "Se încarcă progresul tău…" : "Reîncearcă încărcarea progresului";
+}
+
 function checkAnswers() {
   if (!hasReadingCategory() || categorySaving) return;
+  if (waitingForProgress()) {
+    if (!progressLoading) syncSessionFromCloud();
+    return;
+  }
   const pageWasCredited = PAGES[page].every(verse => creditedThisCycle.has(verse.ref));
   const selects = [...el.container.querySelectorAll("select.blank")];
   if (selects.some((s) => s.value === "")) {
@@ -1710,6 +1736,7 @@ async function syncProgressFromCloud() {
     if (hadMistake) setPageMistake();
     else clearPageMistake();
     save();
+    localStorage.setItem(STORAGE_SYNCED, requestedOwner);
     if (resume >= 0 || cycleChanged) renderPage();
   } catch {
     // offline sau eroare — rămâne scorul/progresul local, se reîncearcă la login
@@ -1728,6 +1755,8 @@ async function syncSessionFromCloud() {
   if (!owner || categorySaving) return;
   if (sessionSyncPromise && sessionSyncOwner === owner) return sessionSyncPromise;
   sessionSyncOwner = owner;
+  progressLoading = true;
+  updateCheckButton();
   const pending = (async () => {
     guardAgainstAccountSwitch();
     // Punctajul aparține contului și se citește inclusiv înainte de alegerea categoriei.
@@ -1747,7 +1776,13 @@ async function syncSessionFromCloud() {
   })();
   sessionSyncPromise = pending;
   try { await pending; }
-  finally { if (sessionSyncPromise === pending) sessionSyncPromise = null; }
+  finally {
+    if (sessionSyncPromise === pending) {
+      sessionSyncPromise = null;
+      progressLoading = false;
+      updateCheckButton();
+    }
+  }
 }
 
 /* --- Ecran de statistici (agregate din evenimentele Supabase) --- */

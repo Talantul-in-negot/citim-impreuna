@@ -1670,3 +1670,6 @@ footer {
 
 /* în timpul celebrărilor roboțelul stă în față, ca să se vadă cum sare */
 body:has(.fc-party, .milestone-overlay, .sc-overlay, .sd-overlay) .mascot { z-index: 9999; pointer-events: none; }
+
+/* Butonul de verificare cât se încarcă progresul din cont. */
+#check-btn:disabled { opacity: .6; cursor: progress; }

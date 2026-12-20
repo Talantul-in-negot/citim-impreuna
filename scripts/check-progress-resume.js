@@ -55,6 +55,7 @@ assert.equal(context.renders, 1);
 async function checkCloudReconciliation() {
   Object.assign(context, {
     userName: 'Sergiu', progressSynced: false, cycle: 2, page: 0,
+    STORAGE_SYNCED: 'ci_progress_synced', localStorage: { setItem: () => {} }, Auth: { getUserId: () => 'owner' },
     Tracker: {
       enabled: true, flush: async () => {}, hasPendingEvents: () => false, takeUnseenRejections: () => 0,
       fetchUserEvents: async () => answered([0, 1, 2, 3, 4, 10, 11]),
