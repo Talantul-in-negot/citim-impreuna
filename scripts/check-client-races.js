@@ -121,12 +121,16 @@ async function checkProgressGate() {
   const stored = new Map();
   let attempts = [];
   let logged = 0;
+  let waitLimit = null;
   const context = {
     userName: 'Nume', categorySaving: false, page: 0, cycle: 0,
     correctThisCycle: new Set(), solvedThisCycle: new Set(),
     el: stubElement(), navigator: { onLine: true },
-    localStorage: { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) },
-    setTimeout: (fn) => setImmediate(fn),
+    localStorage: { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: (key) => stored.delete(key) },
+    // Limita de așteptare se declanșează manual; pauzele dintre încercări, imediat.
+    setTimeout: (fn, ms) => (ms === 5000 ? (waitLimit = fn, 0) : setImmediate(fn)), clearTimeout: () => {},
+    save() {},
+    STORAGE_PAGE_MISTAKES: 'm', STORAGE_SOLVED: 's', STORAGE_CORRECT: 'c', STORAGE_CREDITED: 'p',
     Auth: { getUserId: () => 'owner' },
     Tracker: { enabled: true, log: () => { logged += 1; } },
     hasReadingCategory: () => true,
@@ -137,7 +141,7 @@ async function checkProgressGate() {
   };
   vm.createContext(context);
   vm.runInContext(`let sessionSyncPromise = null; let sessionSyncOwner = null; let progressSynced = false;
-    ${pick(app, /const STORAGE_SYNCED = [^]*?let progressLoading = false;/, 'progress gate state')}
+    ${pick(app, /const STORAGE_SYNCED = [^]*?let readingScreen = true;/, 'progress gate state')}
     ${pick(app, /function waitingForProgress\(\)[^]*?\n}/, 'waitingForProgress')}
     ${pick(app, /function updateCheckButton\(\)[^]*?\n}/, 'updateCheckButton')}
     ${pick(app, /async function syncSessionFromCloud\(\)[^]*?\n}/, 'syncSessionFromCloud')}
@@ -199,6 +203,34 @@ async function checkProgressGate() {
   await settle(true);
   await sync;
   assert.equal(run('waitingForProgress()'), false);
+
+  // Internet foarte slab: după limită, telefonul care are progresul poate citi.
+  attempts = [];
+  sync = run('syncSessionFromCloud()');
+  await tick();
+  assert.equal(button().disabled, true);
+  waitLimit();
+  assert.equal(button().disabled, false, 'A slow network must not block a device that has the progress');
+  assert.equal(button().textContent, 'Verifică');
+  await settle(true);
+  await sync;
+
+  // Telefonul nou rămâne blocat și după limită: ar citi de la prima pagină.
+  stored.clear();
+  attempts = [];
+  sync = run('syncSessionFromCloud()');
+  await tick();
+  waitLimit();
+  assert.equal(button().disabled, true, 'A new device must keep waiting');
+  await settle(true);
+  await sync;
+
+  // Progresul șters la schimbarea contului trebuie adus din nou, chiar dacă
+  // același cont mai fusese sincronizat pe telefon.
+  assert.equal(run('waitingForProgress()'), false);
+  vm.runInContext(pick(app, /function resetLocalProgressForAccountSwitch\(\)[^]*?\n}/, 'reset'), context);
+  run('resetLocalProgressForAccountSwitch()');
+  assert.equal(run('waitingForProgress()'), true, 'Returning to an account after a switch must wait for its progress');
 
   // Fără cont nu se blochează nimic.
   context.userName = '';

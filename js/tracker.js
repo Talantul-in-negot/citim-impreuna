@@ -261,17 +261,32 @@ const Tracker = (() => {
     localStorage.setItem(REJECTED_KEY, JSON.stringify(kept.slice(-MAX_REJECTED_EVENTS)));
   }
 
+  // Serverul ignoră fără eroare versetele deja rezolvate (alt telefon a ajuns mai
+  // departe) și refuză paginile greșite. În ambele cazuri dispozitivul e în urmă,
+  // iar aplicația trebuie să aducă din nou progresul contului.
+  let resyncOwner = null;
+  function needsResync() { return resyncOwner !== null && resyncOwner === currentUserId(); }
+  function resyncDone() { resyncOwner = null; }
+
+  // Răspunsul conține doar evenimentele chiar salvate (return=representation).
+  async function noteIgnored(res, batch, userId) {
+    try {
+      const saved = await res.json();
+      if (Array.isArray(saved) && saved.length < batch.length) resyncOwner = userId;
+    } catch { /* răspuns necitibil: evenimentele au fost totuși acceptate */ }
+  }
+
   function postEvents(batch, userId) {
     const payload = batch.map(({ [EVENT_ID_FIELD]: eventId, [EVENT_OWNER_FIELD]: _ownerId, ...evt }) => ({
       ...evt,
       client_event_id: eventId,
       user_id: userId,
     }));
-    return (async () => request(`${SUPABASE_URL}/rest/v1/events?on_conflict=client_event_id`, {
+    return (async () => request(`${SUPABASE_URL}/rest/v1/events?on_conflict=client_event_id&select=client_event_id`, {
       method: "POST",
       headers: await authHeaders({
         "Content-Type": "application/json",
-        Prefer: "resolution=ignore-duplicates,return=minimal",
+        Prefer: "resolution=ignore-duplicates,return=representation",
       }),
       body: JSON.stringify(payload),
     }))();
@@ -290,6 +305,7 @@ const Tracker = (() => {
     for (const evt of batch) {
       const res = await postEvents([evt], userId);
       if (res.ok) {
+        await noteIgnored(res, [evt], userId);
         removeFromQueue([evt]);
         sentAny = true;
         continue;
@@ -297,6 +313,7 @@ const Tracker = (() => {
       const reason = permanentRejectionReason(res.status, await readErrorBody(res));
       if (!reason) return { sentAny, stopped: true };
       quarantine(evt, reason);
+      resyncOwner = userId;
       removeFromQueue([evt]);
     }
     return { sentAny, stopped: false };
@@ -335,6 +352,7 @@ const Tracker = (() => {
             }
             // Evenimente adăugate în timpul trimiterii sunt procesate în următoarea
             // iterație înainte ca apelantul să poată citi scorul serverului.
+            await noteIgnored(res, batch, userId);
             removeFromQueue(batch);
             sentAny = true;
             // NU mai chemăm refreshScore() aici. Triggerul AFTER INSERT STATEMENT
@@ -600,5 +618,5 @@ const Tracker = (() => {
     refreshScore();
   });
 
-  return { enabled, log, flush, hasPendingEvents, takeUnseenRejections, refreshScore, fetchUserEvents, fetchReadingPosition, fetchScores, fetchOwnScore, fetchOwnCycle, fetchOwnReadingData, fetchOwnProfile, saveCategory };
+  return { enabled, log, flush, hasPendingEvents, needsResync, resyncDone, takeUnseenRejections, refreshScore, fetchUserEvents, fetchReadingPosition, fetchScores, fetchOwnScore, fetchOwnCycle, fetchOwnReadingData, fetchOwnProfile, saveCategory };
 })();

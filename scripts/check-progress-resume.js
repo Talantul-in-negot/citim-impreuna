@@ -22,7 +22,7 @@ context.showSyncNotice = (text) => context.notices.push(text);
 context.save = () => context.saves++;
 context.renderPage = () => context.renders++;
 vm.createContext(context);
-for (const name of ['isCurrentPathEvent', 'firstUnsolvedPage', 'resumePageFromEvents', 'computeSolvedPagesForCycle', 'showFinal']) {
+for (const name of ['isCurrentPathEvent', 'firstUnsolvedPage', 'resumePageFromEvents', 'computeSolvedPagesForCycle', 'showFinal', 'readingView']) {
   const fn = source.match(new RegExp(`function ${name}\\([^]*?\\n}`));
   assert(fn, `Missing ${name}`);
   vm.runInContext(fn[0], context);
@@ -55,9 +55,10 @@ assert.equal(context.renders, 1);
 async function checkCloudReconciliation() {
   Object.assign(context, {
     userName: 'Sergiu', progressSynced: false, cycle: 2, page: 0,
+    answersGiven: 0, readingScreen: true,
     STORAGE_SYNCED: 'ci_progress_synced', localStorage: { setItem: () => {} }, Auth: { getUserId: () => 'owner' },
     Tracker: {
-      enabled: true, flush: async () => {}, hasPendingEvents: () => false, takeUnseenRejections: () => 0,
+      enabled: true, flush: async () => {}, needsResync: () => context.behind, resyncDone: () => { context.behind = false; }, hasPendingEvents: () => false, takeUnseenRejections: () => 0,
       fetchReadingPosition: async () => null, // funcția lipsește: se folosește istoricul
       fetchUserEvents: async () => answered([0, 1, 2, 3, 4, 10, 11]),
       fetchOwnCycle: async () => 1,
@@ -121,6 +122,47 @@ async function checkCloudReconciliation() {
   assert.equal(context.page, 1, 'The page comes from the server');
   assert.deepEqual([...context.solvedThisCycle], [0]);
   assert.equal(context.correctThisCycle.size, 5);
+
+  // La revenirea în aplicație, dacă nu s-a schimbat nimic, pagina nu se redesenează:
+  // altfel s-ar pierde cuvintele alese.
+  const resync = async () => { context.progressSynced = false; context.renders = 0; context.notices = []; await context.syncProgressFromCloud(); };
+  await resync();
+  assert.equal(context.progressSynced, true);
+  assert.equal(context.renders, 0, 'An unchanged page must keep the chosen words');
+
+  // Progres de pe alt telefon, cu întrebările deschise: se reține, dar ecranul rămâne.
+  context.page = 0;
+  context.readingScreen = false;
+  await resync();
+  assert.equal(context.page, 1);
+  assert.equal(context.renders, 0, 'The questions screen must not be replaced');
+  context.readingScreen = true;
+
+  // Serverul a ignorat răspunsuri: pagina se corectează și copilul află de ce.
+  context.page = 0;
+  context.behind = true;
+  await resync();
+  assert.equal(context.page, 1);
+  assert.equal(context.renders, 1);
+  assert.equal(context.notices.length, 1);
+  assert.equal(context.behind, false, 'A finished sync clears the request');
+
+  // Mesajul despre răspunsurile refuzate nu e acoperit de cel de mai sus.
+  context.page = 0;
+  context.behind = true;
+  context.Tracker.takeUnseenRejections = () => 1;
+  await resync();
+  assert.equal(context.notices.length, 1);
+  assert.match(context.notices[0], /nu a mai putut fi salvat/);
+  context.Tracker.takeUnseenRejections = () => 0;
+
+  // Un răspuns dat în timpul sincronizării nu e șters de copia mai veche.
+  const before = { page: context.page, correct: context.correctThisCycle };
+  context.refreshAndSyncScore = async () => { context.answersGiven += 1; };
+  await resync();
+  assert.equal(context.progressSynced, false, 'An outdated copy must be requested again');
+  assert.equal(context.page, before.page);
+  assert.equal(context.correctThisCycle, before.correct);
   console.log('Progress resume: gaps, premature completion, server cycles and pending uploads checked.');
 }
 checkCloudReconciliation().catch((error) => { console.error(error); process.exitCode = 1; });

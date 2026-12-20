@@ -58,6 +58,9 @@ jobs:
       - name: Progress resumes at missing pages
         run: npm run check:progress
 
+      - name: Server reading position and days match the full history
+        run: npm run check:reading-state
+
       - name: Scores belong to the authenticated account before category selection
         run: npm run check:account-score
 
@@ -120,3 +123,9 @@ jobs:
       # Coloana „+XXX azi” din clasament: începutul zilei, două dispozitive, drepturi.
       - name: Leaderboard shows points made today
         run: npm run check:points-today
+
+      - name: Questions screen works with the sample cards
+        run: npm run check:flashcards
+
+      - name: Question progress and mistakes stay in the account
+        run: npm run check:quiz-progress

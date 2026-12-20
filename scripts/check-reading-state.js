@@ -108,6 +108,19 @@ async function main() {
     assert.deepEqual(other.events.map((e) => e.verse_ref).sort(), of(chapters[2]).map((v) => v.verse_ref).sort());
     assert.equal(await asUser(B, () => scalar('select public.get_reading_days()')), null);
 
+    // Cererea aplicației (return=representation) trece de regulile tabelului, iar
+    // rândurile ignorate de trigger lipsesc din răspuns.
+    const page = verses.filter((v) => v.page_index === next);
+    const solved = of(chapters[0])[0];
+    const id = (n) => `00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`;
+    const send = (list) => asUser(A, () => rows(`insert into public.events(user_id,user_name,verse_ref,answer,chosen,correct,cycle,epistle_revision,page_index,page_size,chapter_ref,chapter_size,client_event_id)
+      select $1,'Reader',v->>'verse_ref',v->>'answer',v->>'answer',true,1,0,(v->>'page_index')::int,(v->>'page_size')::int,v->>'chapter_ref',(v->>'chapter_size')::int,(v->>'id')::uuid
+      from jsonb_array_elements($2::jsonb) v on conflict (client_event_id) do nothing returning client_event_id`, [A, JSON.stringify(list)]));
+    const open = page.filter((v) => !current.some((e) => e.correct && e.verse_ref === v.verse_ref));
+    assert.ok(open.length > 0);
+    assert.equal((await send([{ ...solved, id: id(0) }])).length, 0, 'An already solved verse is ignored');
+    assert.equal((await send(open.map((v, i) => ({ ...v, id: id(i + 1) })))).length, open.length, 'Saved verses are returned');
+
     // Fără cont nu se poate apela.
     await db.exec('set role anon');
     await assert.rejects(() => db.query('select public.get_reading_position()'), /permission denied/);

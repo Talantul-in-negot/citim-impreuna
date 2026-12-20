@@ -139,6 +139,14 @@ let categorySaving = false;
 // Contul al cărui progres a fost adus cel puțin o dată pe acest dispozitiv.
 const STORAGE_SYNCED = "ci_progress_synced";
 let progressLoading = false;
+// Cât așteaptă „Verifică” după progres la o conexiune slabă. Un telefon care nu
+// a primit niciodată progresul rămâne blocat și după acest timp.
+const PROGRESS_WAIT_MS = 5000;
+let progressWaitOver = false;
+// Crește la fiecare „Verifică”: o sincronizare pornită înainte e depășită.
+let answersGiven = 0;
+// Pagina de citire e pe ecran (nu statisticile sau întrebările).
+let readingScreen = true;
 // Categoria contului nu s-a putut citi de pe server și nu există o copie locală.
 let profileLoadFailed = false;
 let readingStreakDays = null;
@@ -216,6 +224,8 @@ function resetLocalProgressForAccountSwitch() {
   localStorage.removeItem(STORAGE_SOLVED);
   localStorage.removeItem(STORAGE_CORRECT);
   localStorage.removeItem(STORAGE_CREDITED);
+  // Progresul șters trebuie adus din nou, inclusiv la revenirea la contul vechi.
+  localStorage.removeItem(STORAGE_SYNCED);
   save();
 }
 
@@ -340,8 +350,12 @@ function applyReadingProfile(profile, owner) {
     openCategoryModal();
     return;
   }
-  const verses = ReadingPath.buildVerses(profile.category_id, SAMUEL_VERSES, EPISTLES);
   const revision = Number(profile.epistle_revision) || 0;
+  // Profilul se recitește la fiecare revenire în aplicație; dacă e același, pagina
+  // (cu ce a ales deja copilul) sau ecranul de întrebări rămâne neatins.
+  if (hasReadingCategory() && readingProfile.category_id === profile.category_id
+    && revision === readingEpistleRevision) return;
+  const verses = ReadingPath.buildVerses(profile.category_id, SAMUEL_VERSES, EPISTLES);
   if (revision !== readingEpistleRevision) {
     correctThisCycle = new Set([...correctThisCycle].filter(ReadingPath.isSamuelRef));
   }
@@ -943,6 +957,7 @@ function retrySync() {
 let pageEarned = 0;
 
 function renderPage() {
+  readingScreen = true;
   pageEarned = 0;
   if (!hasReadingCategory()) {
     el.bookTitle.textContent = "Citim împreună";
@@ -1005,10 +1020,11 @@ function updateSceneBackground(pageVerses) {
 // Pe un telefon nou (sau rămas în urmă față de altul) pagina locală nu e cea
 // reală. Serverul ignoră fără eroare versetele deja rezolvate într-un parcurs
 // anterior, deci răspunsurile date înainte de sincronizare s-ar pierde.
-// Fără internet, un dispozitiv care are deja progresul citește ca înainte.
+// Fără internet sau după PROGRESS_WAIT_MS, un dispozitiv care are deja progresul
+// citește ca înainte; dacă e totuși în urmă, află din Tracker.needsResync().
 function waitingForProgress() {
   if (!Tracker.enabled || !userName) return false;
-  if (progressLoading && navigator.onLine !== false) return true;
+  if (progressLoading && !progressWaitOver && navigator.onLine !== false) return true;
   return localStorage.getItem(STORAGE_SYNCED) !== Auth.getUserId()
     && page === 0 && cycle === 0 && correctThisCycle.size === 0 && solvedThisCycle.size === 0;
 }
@@ -1033,6 +1049,7 @@ function checkAnswers() {
     return;
   }
 
+  answersGiven += 1;
   let earned = 0;
   for (const s of selects) {
     const chapter = chapterMetaForRef(s.dataset.ref);
@@ -1065,6 +1082,7 @@ function checkAnswers() {
     }
   }
   const flushPromise = Tracker.flush();
+  flushPromise.then(() => { if (Tracker.needsResync()) return syncSessionFromCloud(); });
   saveCorrectThisCycle();
   if (earned > 0) updateScore(earned);
   pageEarned += earned;
@@ -1675,6 +1693,11 @@ function pageHadMistakeBeforeCompletion(events, targetPage, curCycle) {
   return false;
 }
 
+// Ce arată pagina de citire: pagina, parcursul și versetele deja rezolvate.
+function readingView() {
+  return JSON.stringify([page, cycle, (PAGES[page] || []).map((v) => correctThisCycle.has(v.ref))]);
+}
+
 // Aduce progresul de pe orice dispozitiv. Nu rulează dacă o cerere e deja în
 // curs (progressSynced=true) — syncSessionFromCloud, mai jos, controlează
 // când și de câte ori se reîncearcă.
@@ -1694,6 +1717,7 @@ async function syncProgressFromCloud() {
     if (Tracker.hasPendingEvents()) throw new Error("Progress upload pending");
     // Serverul trimite parcursul curent pe scurt. Dacă nu poate (funcție lipsă
     // sau eroare), se descarcă răspunsurile din ciclul curent, ca înainte.
+    const answersBefore = answersGiven;
     const position = await Tracker.fetchReadingPosition();
     if (requestedOwner !== Auth.getUserId()) return;
     const serverCycle = position ? position.cycle : await Tracker.fetchOwnCycle();
@@ -1715,13 +1739,16 @@ async function syncProgressFromCloud() {
     // Un final afișat prematur poate lăsa ciclul LOCAL înaintea serverului.
     // După trimiterea cozii, serverul decide; altfel golurile nu se mai repară.
     const newCycle = Math.max(cloudCycle, serverCycle ?? cycle);
-    const cycleChanged = newCycle !== cycle;
-    cycle = newCycle;
 
     // Nu calculam scorul din evenimente in browser: totalul serverului include
     // baseline-ul si bonusurile, deci ramane identic cu cel din clasament.
     await refreshAndSyncScore();
     if (requestedOwner !== Auth.getUserId()) return;
+    // Un răspuns dat între timp nu e în copia primită: o cerem din nou.
+    if (answersGiven !== answersBefore) throw new Error("Answered during sync");
+    const viewBefore = readingView();
+    const cycleChanged = newCycle !== cycle;
+    cycle = newCycle;
 
     // Paginile deja terminate în ciclul curent, calculate din cloud — astfel
     // restricția „nu poți relua o pagină" ține și dacă schimbă dispozitivul.
@@ -1750,7 +1777,14 @@ async function syncProgressFromCloud() {
     else clearPageMistake();
     save();
     localStorage.setItem(STORAGE_SYNCED, requestedOwner);
-    if (resume >= 0 || cycleChanged) renderPage();
+    const behind = Tracker.needsResync();
+    Tracker.resyncDone();
+    // Redesenăm doar dacă s-a schimbat ceva: altfel s-ar pierde cuvintele alese.
+    if (readingScreen && readingView() !== viewBefore) {
+      renderPage();
+      // Mesajul despre răspunsurile refuzate, dacă există, spune deja asta.
+      if (behind && rejected === 0) showSyncNotice("Progresul din contul tău era altul decât pe acest telefon. Te-am dus la pagina la care ai rămas.");
+    }
   } catch {
     // offline sau eroare — rămâne scorul/progresul local, se reîncearcă la login
     progressSynced = false;
@@ -1769,6 +1803,7 @@ async function syncSessionFromCloud() {
   if (sessionSyncPromise && sessionSyncOwner === owner) return sessionSyncPromise;
   sessionSyncOwner = owner;
   progressLoading = true;
+  progressWaitOver = false;
   updateCheckButton();
   const pending = (async () => {
     guardAgainstAccountSwitch();
@@ -1788,8 +1823,14 @@ async function syncSessionFromCloud() {
     }
   })();
   sessionSyncPromise = pending;
+  const waitTimer = setTimeout(() => {
+    if (sessionSyncPromise !== pending) return;
+    progressWaitOver = true;
+    updateCheckButton();
+  }, PROGRESS_WAIT_MS);
   try { await pending; }
   finally {
+    clearTimeout(waitTimer);
     if (sessionSyncPromise === pending) {
       sessionSyncPromise = null;
       progressLoading = false;
@@ -1805,6 +1846,7 @@ async function renderStats() {
     return;
   }
   await syncProgressFromCloud();
+  readingScreen = false;
   el.progress.textContent = "Statistici";
   el.cheer.hidden = true;
   el.checkBtn.hidden = true;
@@ -1890,6 +1932,7 @@ function renderStatsFromScores(wrap, scores) {
 // Pagina de întrebări; butonul apare doar de la 100.000 de puncte.
 function renderCards(opts) {
   if (!Flashcards.isUnlocked(score)) return;
+  readingScreen = false;
   el.bookTitle.textContent = "";   // pagina e compactă: întrebarea și variantele încap pe ecranul telefonului
   el.progress.textContent = "";
   el.cheer.hidden = true;

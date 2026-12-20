@@ -140,6 +140,28 @@ async function main() {
     assert.equal(queue.find((e) => e._ci_owner_id === 'user-b').verse_ref, 'B100', 'B keeps the newest answers');
   }
 
+  // 6) Serverul ignoră fără eroare versete deja rezolvate: aplicația află din
+  //    rândurile întoarse că dispozitivul e în urmă.
+  for (const [label, server, expected] of [
+    ['all saved', (_, body) => response(201, body.map((e) => ({ client_event_id: e.client_event_id }))), false],
+    ['one ignored', (_, body) => response(201, body.slice(1).map((e) => ({ client_event_id: e.client_event_id }))), true],
+    ['all ignored', () => response(201, []), true],
+    ['unreadable body', () => ({ ok: true, status: 201, json: async () => { throw new Error('cut'); } }), false],
+    ['stale page', () => stale('STALE_READING_PAGE'), true],
+  ]) {
+    const { Tracker, storage, calls } = load(server);
+    seed(Tracker, ['R1', 'R2']);
+    await Tracker.flush();
+    assert.deepEqual(queueRefs(storage), [], `${label}: the queue must be emptied`);
+    assert.equal(Tracker.needsResync(), expected, label);
+    assert.match(calls[0].url, /select=client_event_id/);
+    currentUser = 'user-b';
+    assert.equal(Tracker.needsResync(), false, 'Another account must not inherit the request');
+    currentUser = USER;
+    Tracker.resyncDone();
+    assert.equal(Tracker.needsResync(), false);
+  }
+
   console.log('Offline queue: stale answers quarantined without blocking, transient errors preserved, first category saves with a pending queue.');
 }
 
