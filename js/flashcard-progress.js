@@ -1,4 +1,5 @@
-// Harta întrebărilor: cât știe fiecare cont, pe 5 opriri din poveste. Separat de punctajul din citit.
+// Harta întrebărilor: cât știe fiecare cont, pe 5 opriri din poveste.
+// Serverul dă 5 puncte pentru fiecare întrebare nimerită, o singură dată.
 // O întrebare se numără la primul răspuns corect. Se ține pe telefon (pe cont) și în Supabase.
 const FlashcardProgress = (() => {
   const STOPS = [
@@ -69,6 +70,8 @@ const FlashcardProgress = (() => {
     method: "POST",
     headers: { "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=minimal" },
     body: JSON.stringify(ids.map((question_id) => ({ user_id: uid, question_id }))),
+  }).then(() => { // punctele le-a adăugat serverul: app.js cere scorul nou
+    if (typeof document !== "undefined") document.dispatchEvent(new CustomEvent("citim:intrebari-trimise"));
   });
 
   // Greșelile netrimise încă, pe cont; rândul iese din listă abia după ce a ajuns în cont.
@@ -224,13 +227,15 @@ const FlashcardProgress = (() => {
     } catch { return false; }
   }
 
+  // true când răspunsul aduce puncte: prima dată, într-un cont
   function mark(id) {
     const uid = userId();
     const set = load(uid);
-    if (set.has(id)) return;
+    if (set.has(id)) return false;
     set.add(id);
     save(uid, set);
     if (uid) send(uid, [id]).catch(() => { /* îl trimite sync() */ });
+    return !!uid;
   }
 
   return { STOPS, BADGES, stopOf, summary, load, mark, miss, history, userId, reviewed, queue, sync };

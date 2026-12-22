@@ -50,6 +50,7 @@ const FILES = [
   "20261219_02_quiz_mistakes.sql",
   "20261219_03_quiz_reviews.sql",
   "20261221_01_reading_state.sql",
+  "20261222_01_quiz_points.sql",
 ];
 
 function main() {

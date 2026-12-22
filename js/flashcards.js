@@ -488,13 +488,13 @@ const Flashcards = (() => {
 
     function answer(c, chosen) {
       const ok = chosen === c.answer;
-      let won = [];
+      let won = [], earned = false;
       if (ok) {
         session.ok++;
         const P = progress();
         if (P) {
           const before = P.summary(cards(), P.load());
-          P.mark(c.id);
+          earned = P.mark(c.id);
           if (party()) won = party().milestones(before, P.summary(cards(), P.load()));
         }
       }
@@ -511,7 +511,7 @@ const Flashcards = (() => {
       }
       feedback.className = "fc-feedback " + (ok ? "ok" : "bad");
       // fără referință aici: întrebările vin în ordine, iar capitolul ar trăda ce urmează (e în istoric)
-      feedback.textContent = ok ? "Corect!" : `Greșit. Răspunsul corect: ${c.answer}`;
+      feedback.textContent = ok ? (earned ? "Corect! +5 puncte" : "Corect!") : `Greșit. Răspunsul corect: ${c.answer}`;
       for (const w of won) {
         if (w.type !== "count") continue;
         const text = party().verse(party().countVerse(w.n));

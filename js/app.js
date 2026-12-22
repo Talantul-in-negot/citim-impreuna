@@ -1953,6 +1953,7 @@ el.nextBtn.addEventListener("click", nextPage);
 el.statsBtn.addEventListener("click", renderStats);
 el.readBtn.addEventListener("click", renderPage);
 el.cardsBtn.addEventListener("click", () => renderCards());
+document.addEventListener("citim:intrebari-trimise", () => syncScoreFromServer());
 el.streakBtn.addEventListener("click", openStreakModal);
 el.streakCloseBtn.addEventListener("click", closeStreakModal);
 el.streakModal.addEventListener("click", (e) => { if (e.target === el.streakModal) closeStreakModal(); });

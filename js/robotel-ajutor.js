@@ -11,7 +11,7 @@
 
   // [termen, fereastra de deschis, text de căutat pe pagină (nu e cazul), răspuns]
   const G = [
-    ['puncte', null, null, 'Primești 10 puncte pentru fiecare verset completat corect, o singură dată pe parcurs. Dacă termini o pagină fără nicio greșeală, mai primești 20 de puncte bonus.'],
+    ['puncte', null, null, 'Primești 10 puncte pentru fiecare verset completat corect, o singură dată pe parcurs. Dacă termini o pagină fără nicio greșeală, mai primești 20 de puncte bonus. La întrebările care se deschid de la 100.000 de puncte, fiecare întrebare nimerită aduce 5 puncte, o singură dată.'],
     ['bonus', null, null, 'Sunt două bonusuri: +20 de puncte pentru o pagină terminată fără nicio greșeală și +2.000 de puncte la fiecare 7 zile de citit la rând.'],
     ['streak', 'streak', null, 'Streakul numără zilele la rând în care ai citit cel puțin un capitol întreg, cu toate versetele corecte. O zi nouă începe la 03:00, ora României. La fiecare 7 zile la rând primești +2.000 de puncte.'],
     ['parcurs', null, null, 'Un parcurs înseamnă să citești tot: 1 Samuel, 2 Samuel, apoi epistola categoriei tale. Într-un parcurs, fiecare verset aduce puncte o singură dată și paginile terminate nu se mai reiau. Când termini tot, începe un parcurs nou și poți câștiga din nou puncte.'],

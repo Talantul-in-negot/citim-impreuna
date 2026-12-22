@@ -129,4 +129,73 @@ async function privateFile() {
   } finally { await db.close(); }
 }
 
-main().then(privateFile).catch(e => { console.error(e); process.exit(1); });
+// 5 puncte pe întrebare nimerită: o singură dată, doar coduri cunoscute, scorul se schimbă imediat.
+async function points() {
+  const dir = path.join(__dirname, '..', 'supabase');
+  const POINTS = '20261222_01_quiz_points.sql';
+  const files = [...fs.readFileSync(path.join(__dirname, 'build-apply-all.js'), 'utf8').match(/const FILES = \[([^]*?)\];/)[1].matchAll(/"([^"]+\.sql)"/g)].map(m => m[1]);
+  assert.ok(files.includes(POINTS));
+  const db = new PGlite();
+  const apply = file => db.exec(fs.readFileSync(path.join(dir, file), 'utf8'));
+  const score = async uid => (await db.query('select points, day_start_points, points - day_start_points as today from public.scores where user_id=$1', [uid])).rows[0];
+  const insert = async (uid, ...ids) => {
+    await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${uid}', false)`);
+    try {
+      await db.query(`insert into public.quiz_progress(user_id,question_id) values ${ids.map(q => `('${uid}','${q}')`).join(',')} on conflict (user_id,question_id) do nothing`);
+    } finally { await db.exec('reset role'); }
+  };
+  try {
+    await db.exec(`create role anon; create role authenticated;
+      create schema auth; create table auth.users(id uuid primary key, email text, raw_user_meta_data jsonb default '{}');
+      create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+      create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::jsonb $$;
+      grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid(), auth.jwt() to anon, authenticated;
+      alter default privileges in schema public grant all on tables to anon, authenticated;
+      alter default privileges in schema public grant execute on functions to anon, authenticated;`);
+    for (const file of files.filter(f => f !== POINTS)) await apply(file);
+    await db.query('insert into auth.users(id,email) values ($1,$2),($3,$4)', [ANA, 'ana@test.com', BOB, 'bob@test.com']);
+    // Ana: 100.000 de puncte, din care 40 făcute azi; două întrebări nimerite și un cod inventat, de dinainte.
+    await db.query(`insert into public.scores(user_id,user_name,points,baseline_points,baseline_at,current_cycle,day_start_points,day_start_date)
+      values ($1,'Ana',100000,100000,'2026-08-13',0,99960,public.reading_day(now())),($2,'Bob',500,500,'2026-08-13',0,500,public.reading_day(now()))`, [ANA, BOB]);
+    await insert(ANA, 'ac1-1-1', 'ac1-1-2', 'cod-inventat');
+    assert.equal((await score(ANA)).points, 100000, 'înainte de migrare întrebările nu dau puncte');
+    for (let run = 0; run < 2; run++) { // a doua rulare nu schimbă nimic
+      await apply(POINTS);
+      assert.deepEqual(await score(ANA), { points: 100010, day_start_points: 99970, today: 40 }, 'punctele vechi nu apar ca făcute azi');
+      assert.equal((await score(BOB)).points, 500);
+    }
+    await insert(ANA, 'ac1-1-3');
+    assert.deepEqual(await score(ANA), { points: 100015, day_start_points: 99970, today: 45 }, 'scorul crește imediat, și la „azi”');
+    await insert(ANA, 'ac1-1-3');
+    await insert(ANA, 'alt-cod-inventat');
+    assert.equal((await score(ANA)).points, 100015, 'repetarea și codurile inventate nu aduc puncte');
+    await insert(ANA, 'inca-unul', 'ac1-1-4', 'ac1-1-5');
+    assert.equal((await score(ANA)).points, 100025, 'un cod necunoscut nu blochează restul pachetului');
+    assert.equal((await score(BOB)).points, 500, 'celălalt cont rămâne neatins');
+    const known = new Set((await db.query('select question_id from public.quiz_questions')).rows.map(r => r.question_id));
+    if (fs.existsSync(path.join(__dirname, '..', 'private', 'intrebari.json')))
+      assert.deepEqual(F.CARDS.map(c => c.id).filter(id => !known.has(id)), [], 'fiecare întrebare e în quiz_questions, altfel nu aduce puncte');
+    await db.exec('set role authenticated');
+    await assert.rejects(db.query("insert into public.quiz_questions values ('x')"), /permission denied/);
+    await assert.rejects(db.query("select public.compute_user_points(null, now())"), /permission denied/);
+    await db.exec('reset role');
+  } finally { await db.close(); }
+
+  // Pe telefon: +5 doar prima dată și cu cont; scorul se cere după ce rândul a ajuns pe server.
+  const store = new Map(); let uid = ANA, events = 0, online = true;
+  Object.assign(globalThis, {
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
+    Auth: { getUserId: () => uid, getAccessToken: async () => 't' }, SUPABASE_URL: 'http://x', SUPABASE_ANON_KEY: 'k',
+    document: { dispatchEvent: e => { assert.equal(e.type, 'citim:intrebari-trimise'); events++; } },
+    fetch: async () => { if (!online) throw new Error('offline'); return { ok: true, json: async () => [] }; },
+  });
+  const settle = () => new Promise(r => setTimeout(r, 20));
+  assert.equal(P.mark('ac1-1-1'), true); await settle(); assert.equal(events, 1);
+  assert.equal(P.mark('ac1-1-1'), false); await settle(); assert.equal(events, 1);
+  online = false; assert.equal(P.mark('ac1-1-2'), true); await settle(); assert.equal(events, 1, 'fără internet nu se cere scorul');
+  online = true; await P.sync(); assert.equal(events, 2, 'după trimiterea întârziată se cere scorul');
+  uid = null; assert.equal(P.mark('ac1-1-3'), false, 'fără cont nu se promit puncte');
+  console.log('Puncte la întrebări: 5, o singură dată, doar coduri cunoscute, ok');
+}
+
+main().then(privateFile).then(points).catch(e => { console.error(e); process.exit(1); });
