@@ -41,6 +41,18 @@ async function main() {
   test.change({user:{id:'manual',email:'test@citim.app',user_metadata:{}}});
   assert.equal(test.api.currentUser(), 'Test', 'Manually created accounts use the internal identifier');
 
+  // Diacritice: adresa internă nu le are (Supabase o refuză), numele afișat da.
+  const accents = load();
+  for (const [name, email] of [['ștefan', 'stefan@citim.app'], ['Ioniță', 'ionita@citim.app'], ['S\u0326tefan Pop', 'stefan_pop@citim.app']]) {
+    await accents.api.signUp(name, 'example-password', 'grades_2_3');
+    await accents.api.signIn(name, 'example-password');
+    assert.deepEqual(accents.calls.splice(0).map(c => c.email), [email, email]);
+  }
+  await accents.api.signUp('ștefan', 'example-password', 'grades_2_3');
+  assert.equal(accents.calls[0].options.data.username, 'Ștefan');
+  const refused = load({signUp:async () => ({data:{},error:{message:'Unable to validate email address: invalid format'}})});
+  await assert.rejects(() => refused.api.signUp('Ana (sora)', 'example-password', 'grades_2_3'), /doar litere, cifre/);
+
   const fallback = load();
   fallback.auth.signInWithPassword = async args => {
     fallback.calls.push(args.email);

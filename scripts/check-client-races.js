@@ -238,7 +238,7 @@ async function checkProgressGate() {
   assert.equal(run('waitingForProgress()'), false);
 
   assert.match(pick(app, /async function syncProgressFromCloud\(\)[^]*?\n}/, 'syncProgressFromCloud'),
-    /localStorage\.setItem\(STORAGE_SYNCED, requestedOwner\)/, 'A successful sync must be remembered on the device');
+    /storeLocal\(STORAGE_SYNCED, requestedOwner\)/, 'A successful sync must be remembered on the device');
 }
 
 (async () => {

@@ -48,4 +48,23 @@ assert.equal(ordered.length, F.CARDS.length);
 assert.match(ordered[0].ref, /^1 Samuel 1:/, "șirul începe cu 1 Samuel 1");
 assert.match(ordered[ordered.length - 1].ref, /^2 Samuel 2[34]/, "șirul se termină la finalul 2 Samuel");
 
+// Copia de pe telefon se șterge doar când contul chiar nu are acces, nu la o sesiune neregulată.
+(async () => {
+  const KEY = 'citim:intrebari:continut', ME = 'cont-1';
+  const path = require('path').join(__dirname, '../js/flashcards.js');
+  const open = async (token, status, body) => {
+    store[KEY] = JSON.stringify({ cards: CARDS.slice(0, 2), uids: [ME] });
+    let asked = 0;
+    Object.assign(globalThis, { SUPABASE_URL: 'http://x', SUPABASE_ANON_KEY: 'k', Auth: { getUserId: () => ME, getAccessToken: async () => token },
+      fetch: async () => { asked++; return { ok: status === 200, status, json: async () => body }; } });
+    delete require.cache[path];
+    const ok = await require(path).load();
+    return { ok, asked, kept: KEY in store };
+  };
+  assert.deepStrictEqual(await open(null, 400, {}), { ok: true, asked: 0, kept: true }, 'Fără sesiune: din copie');
+  assert.deepStrictEqual(await open('t', 400, { statusCode: '403', message: 'jwt expired' }), { ok: true, asked: 1, kept: true }, 'Sesiune expirată: din copie');
+  assert.deepStrictEqual(await open('t', 400, { statusCode: '404', message: 'Object not found' }), { ok: false, asked: 1, kept: false }, 'Fără drept: copia dispare');
+  assert.deepStrictEqual(await open('t', 200, CARDS), { ok: true, asked: 1, kept: true });
+})().catch((e) => { console.error(e); process.exitCode = 1; });
+
 console.log(`Flashcards: ${F.CARDS.length} de întrebări cu câte 3 variante, ok`);

@@ -171,6 +171,12 @@ function hasPageMistake(cycleNumber = cycle, pageNumber = page) {
   }
 }
 
+// Memoria telefonului poate fi plină (e comună tuturor aplicațiilor de pe site). Starea
+// rămâne atunci doar în pagină; verificarea și trimiterea răspunsurilor merg mai departe.
+function storeLocal(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* fără stocare */ }
+}
+
 function setPageMistake(cycleNumber = cycle, pageNumber = page) {
   let saved = {};
   try {
@@ -179,7 +185,7 @@ function setPageMistake(cycleNumber = cycle, pageNumber = page) {
     // Reset a corrupted local state instead of blocking the game.
   }
   saved[pageMistakeKey(cycleNumber, pageNumber)] = true;
-  localStorage.setItem(STORAGE_PAGE_MISTAKES, JSON.stringify(saved));
+  storeLocal(STORAGE_PAGE_MISTAKES, JSON.stringify(saved));
 }
 
 function clearPageMistake(cycleNumber = cycle, pageNumber = page) {
@@ -187,16 +193,16 @@ function clearPageMistake(cycleNumber = cycle, pageNumber = page) {
     const saved = JSON.parse(localStorage.getItem(STORAGE_PAGE_MISTAKES) || "{}");
     delete saved[pageMistakeKey(cycleNumber, pageNumber)];
     if (pageNumber < SAMUEL_PAGE_COUNT) delete saved[`${cycleNumber}:${pageNumber}`];
-    localStorage.setItem(STORAGE_PAGE_MISTAKES, JSON.stringify(saved));
+    storeLocal(STORAGE_PAGE_MISTAKES, JSON.stringify(saved));
   } catch {
     localStorage.removeItem(STORAGE_PAGE_MISTAKES);
   }
 }
 
 function save() {
-  localStorage.setItem(STORAGE_SCORE, String(score));
-  localStorage.setItem(STORAGE_PROGRESS, String(page));
-  localStorage.setItem(STORAGE_CYCLE, String(cycle));
+  storeLocal(STORAGE_SCORE, String(score));
+  storeLocal(STORAGE_PROGRESS, String(page));
+  storeLocal(STORAGE_CYCLE, String(cycle));
 }
 
 // Progresul local (page/cycle/score/pagini rezolvate) nu era legat de contul
@@ -242,7 +248,7 @@ function guardAgainstAccountSwitch() {
     resetLocalProgressForAccountSwitch();
   }
   localStateOwner = currentId;
-  localStorage.setItem(STORAGE_USER, currentId);
+  storeLocal(STORAGE_USER, currentId);
 }
 
 // Pagini deja terminate complet (corect) în ciclul curent — interzice reluarea
@@ -275,11 +281,11 @@ try {
   if (raw?.cycle === cycle) raw.refs.forEach(ref => creditedThisCycle.add(ref));
 } catch { /* Păstrăm referințele corecte când istoricul local este corupt. */ }
 function saveCorrectThisCycle() {
-  localStorage.setItem(STORAGE_CORRECT, JSON.stringify({ cycle, refs: [...correctThisCycle], epistle_revision: readingEpistleRevision }));
-  localStorage.setItem(STORAGE_CREDITED, JSON.stringify({ cycle, refs: [...creditedThisCycle] }));
+  storeLocal(STORAGE_CORRECT, JSON.stringify({ cycle, refs: [...correctThisCycle], epistle_revision: readingEpistleRevision }));
+  storeLocal(STORAGE_CREDITED, JSON.stringify({ cycle, refs: [...creditedThisCycle] }));
 }
 function saveSolvedThisCycle() {
-  localStorage.setItem(STORAGE_SOLVED, JSON.stringify({ cycle, pages: [...solvedThisCycle] }));
+  storeLocal(STORAGE_SOLVED, JSON.stringify({ cycle, pages: [...solvedThisCycle] }));
   saveCorrectThisCycle();
 }
 
@@ -308,10 +314,10 @@ function migrateLocalPagination() {
       }
     }
   } catch { /* un istoric local corupt nu blochează migrarea */ }
-  localStorage.setItem(STORAGE_PAGE_MISTAKES, JSON.stringify(mistakes));
+  storeLocal(STORAGE_PAGE_MISTAKES, JSON.stringify(mistakes));
   save();
   saveSolvedThisCycle();
-  localStorage.setItem(STORAGE_PAGE_LAYOUT, PAGE_LAYOUT_VERSION);
+  storeLocal(STORAGE_PAGE_LAYOUT, PAGE_LAYOUT_VERSION);
 }
 migrateLocalPagination();
 // Versiunile vechi puteau păstra doar paginile rezolvate, fără lista versetelor.
@@ -374,7 +380,7 @@ function applyReadingProfile(profile, owner) {
   page = firstUnsolvedPage(solvedThisCycle);
   if (page < 0) page = totalPages - 1;
   categoryReady = true;
-  localStorage.setItem(categoryCacheKey(owner), JSON.stringify(profile));
+  storeLocal(categoryCacheKey(owner), JSON.stringify(profile));
   save();
   saveSolvedThisCycle();
   el.accountCategory.textContent = ReadingPath.getCategory(profile.category_id).label;
@@ -1778,7 +1784,7 @@ async function syncProgressFromCloud() {
     if (hadMistake) setPageMistake();
     else clearPageMistake();
     save();
-    localStorage.setItem(STORAGE_SYNCED, requestedOwner);
+    storeLocal(STORAGE_SYNCED, requestedOwner);
     const behind = Tracker.needsResync();
     Tracker.resyncDone();
     // Redesenăm doar dacă s-a schimbat ceva: altfel s-ar pierde cuvintele alese.

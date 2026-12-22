@@ -20,6 +20,7 @@ function makeTab(storage, userId) {
   };
   vm.createContext(context);
   vm.runInContext(
+    app.match(/function storeLocal\([^]*?\n}/)[0] + '\n' +
     app.match(/let localStateOwner = [^]*?\nfunction guardAgainstAccountSwitch\([^]*?\n}/)[0],
     context);
   return { context, resets };

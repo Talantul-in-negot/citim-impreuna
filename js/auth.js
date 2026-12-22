@@ -55,8 +55,10 @@ const Auth = (() => {
     return _client;
   }
 
+  // Supabase nu acceptă diacritice în adresă: „Ștefan” devine stefan@citim.app.
+  // Numele afișat le păstrează (vezi și account_display_name pe server).
   function toEmail(username, domain) {
-    return username.trim().toLowerCase().replace(/\s+/g, '_') + (domain || DOMAIN);
+    return username.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '_') + (domain || DOMAIN);
   }
 
   // \b nu ajută aici: în JavaScript granița de cuvânt e definită prin \w =
@@ -88,6 +90,7 @@ const Auth = (() => {
     if (!msg) return 'Eroare necunoscută.';
     if (msg.includes('Invalid login') || msg.includes('invalid_credentials')) return 'Nume sau parolă incorectă.';
     if (msg.includes('already registered') || msg.includes('already been registered')) return 'Acest nume de utilizator este deja folosit.';
+    if (msg.includes('validate email')) return 'Numele poate avea doar litere, cifre, spații și cratimă.';
     if (msg.includes('Password should')) return 'Parola trebuie să aibă cel puțin 6 caractere.';
     if (msg.includes('same_password') || msg.includes('different from the old')) return 'Alege o parolă diferită de cea actuală.';
     if (msg.includes('Current password required') || msg.includes('current_password')) return 'Parola actuală este necesară pentru a o schimba. Reîncearcă.';

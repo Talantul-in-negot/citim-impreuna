@@ -5,6 +5,8 @@ const { PGlite } = require('@electric-sql/pglite');
 const migration = fs.readFileSync(path.join(__dirname, '../supabase/20261111_02_account_display_names.sql'), 'utf8');
 // 20261119_01 face numele din metadate verificabil: se acceptă doar dacă e consistent cu adresa.
 const hardening = fs.readFileSync(path.join(__dirname, '../supabase/20261119_01_harden_names_and_table_grants.sql'), 'utf8');
+// 20261222_02: „Ștefan” se potrivește cu stefan@citim.app.
+const accents = fs.readFileSync(path.join(__dirname, '../supabase/20261222_02_names_with_diacritics.sql'), 'utf8');
 
 async function main() {
   const db = new PGlite();
@@ -57,6 +59,20 @@ async function main() {
     await db.exec(migration);
     await db.exec(hardening);
     assert.deepEqual(await read(), unchanged, 'Migration must be idempotent');
+    // Diacritice: aceleași conturi rămân neschimbate, iar numele cu semne se afișează așa cum a fost scris.
+    await db.exec(accents);
+    await db.exec(accents);
+    assert.deepEqual(await read(), unchanged, 'Existing names must not change');
+    const shown = async (email, username) => {
+      await db.query('insert into auth.users values ($1,$2,$3)', [ids[6], email, { username }]);
+      const { name } = (await db.query('select public.account_display_name($1) as name', [ids[6]])).rows[0];
+      await db.query('delete from auth.users where id=$1', [ids[6]]);
+      return name;
+    };
+    assert.equal(await shown('stefan@citim.app', 'Ștefan'), 'Ștefan');
+    assert.equal(await shown('stefan_ionita@citim.app', 'S\u0326tefan Ioniță'), 'S\u0326tefan Ioniță');
+    assert.equal(await shown('attacker@citim.app', 'Dárius'), 'attacker', 'Another name stays refused');
+    assert.equal(await shown('darius@citim.app', 'D\u0337arius'), 'darius', 'Unknown marks stay refused');
     for (const role of ['anon', 'authenticated']) {
       await db.exec(`set role ${role}`);
       await assert.rejects(() => db.query('select public.account_display_name($1)', [ids[0]]), /permission denied/);

@@ -56,7 +56,7 @@ async function checkCloudReconciliation() {
   Object.assign(context, {
     userName: 'Sergiu', progressSynced: false, cycle: 2, page: 0,
     answersGiven: 0, readingScreen: true,
-    STORAGE_SYNCED: 'ci_progress_synced', localStorage: { setItem: () => {} }, Auth: { getUserId: () => 'owner' },
+    STORAGE_SYNCED: 'ci_progress_synced', storeLocal: () => {}, Auth: { getUserId: () => 'owner' },
     Tracker: {
       enabled: true, flush: async () => {}, sends: () => context.sends ?? 0, needsResync: () => context.behind, resyncDone: () => { context.behind = false; }, hasPendingEvents: () => false, takeUnseenRejections: () => 0,
       fetchReadingPosition: async () => null, // funcția lipsește: se folosește istoricul

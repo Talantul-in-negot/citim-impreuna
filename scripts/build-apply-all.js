@@ -51,6 +51,7 @@ const FILES = [
   "20261219_03_quiz_reviews.sql",
   "20261221_01_reading_state.sql",
   "20261222_01_quiz_points.sql",
+  "20261222_02_names_with_diacritics.sql",
 ];
 
 function main() {

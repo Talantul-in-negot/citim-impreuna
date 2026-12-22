@@ -12,7 +12,7 @@ const ORIGIN = 'https://app.test';
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const body = (text, ok = true) => ({ ok, text, clone: () => body(text, ok) });
 
-function load({ hostname = 'app.test', copies = {}, network }) {
+function load({ hostname = 'app.test', copies = {}, network, caches: names = [] }) {
   const handlers = {};
   const store = new Map(Object.entries(copies).map(([url, text]) => [ORIGIN + url, body(text)]));
   const asked = [];
@@ -23,7 +23,7 @@ function load({ hostname = 'app.test', copies = {}, network }) {
     URL, Promise, clearTimeout: () => {}, setTimeout: (fn) => { slowPage = fn; return 1; },
     Request: function Request(url, init) { this.url = url; this.cache = init.cache; },
     self: { location: { origin: ORIGIN, hostname }, addEventListener: (type, fn) => { handlers[type] = fn; }, skipWaiting() {}, clients: { claim() {} } },
-    caches: { open: async () => cache, match: async (r, o = {}) => find(r.url, o.ignoreSearch), keys: async () => [], delete: async () => true },
+    caches: { open: async () => cache, match: async (r, o = {}) => find(r.url, o.ignoreSearch), keys: async () => [...names], delete: async (name) => names.splice(names.indexOf(name), 1).length > 0 },
     fetch: (request, init) => { asked.push(`${request.url.slice(ORIGIN.length)} ${init.cache}`); return network(request); },
   };
   vm.createContext(context);
@@ -102,6 +102,17 @@ const online = async (request) => body(`NET ${request.url.slice(ORIGIN.length)}`
     handlers.install({ waitUntil: (p) => waits.push(p) });
     await Promise.all(waits);
     assert.ok(cache.installed.length > 20 && cache.installed.every((r) => r.cache === 'no-cache'));
+  }
+  // Pe același site stau și copiile celorlalte aplicații: se șterg doar versiunile vechi proprii.
+  {
+    const current = sw.match(/const CACHE = "([^"]+)"/)[1];
+    const others = ['talant-v3', 'workbox-precache-v2-https://app.test/germana/', 'robotel-comun'];
+    const names = ['citim-impreuna-v1', ...others, current];
+    const { handlers } = load({ network: online, caches: names });
+    const waits = [];
+    handlers.activate({ waitUntil: (p) => waits.push(p) });
+    await Promise.all(waits);
+    assert.deepEqual(names, [...others, current]);
   }
   console.log('Service worker: cached files served at once and revalidated, new versions from the network, slow pages fall back to the copy.');
 })().catch((error) => { console.error(error); process.exitCode = 1; });

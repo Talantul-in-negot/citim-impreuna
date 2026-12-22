@@ -35,22 +35,26 @@ const Flashcards = (() => {
     };
     const use = (list) => { setCards(list); loadedFor = id; return true; };
     try {
+      const token = id === "local" ? null : await Auth.getAccessToken();
+      if (id !== "local" && !token) throw new Error("sesiune indisponibilă");
       const res = id === "local"
         ? await fetch("private/intrebari.json", { cache: "no-store" })
         : await fetch(`${SUPABASE_URL}/storage/v1/object/authenticated/quiz-private/intrebari.json`, {
           cache: "no-store",
-          headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${await Auth.getAccessToken()}` },
+          headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` },
         });
       if (res.ok) {
         const list = await res.json();
         keep(list, [...new Set([...(saved ? saved.uids : []), id])]);
         return use(list);
       }
-      if ([400, 403, 404].includes(res.status)) { // refuzat: contul nu (mai) are acces
+      // Contul nu (mai) are acces: Storage răspunde 400 cu statusCode "404" în conținut.
+      // Orice alt refuz (de ex. sesiune expirată, "403") e trecător: copia de pe telefon rămâne.
+      if (String((await res.json()).statusCode) === "404") {
         if (saved) keep(saved.cards, saved.uids.filter((u) => u !== id));
         return false;
       }
-    } catch { /* fără internet */ }
+    } catch { /* fără internet sau fără sesiune */ }
     return saved && saved.uids.includes(id) ? use(saved.cards) : false;
   }
 

@@ -43,7 +43,7 @@ const source = fs.readFileSync(path.join(root, 'js/app.js'), 'utf8');
 const fn = source.match(/function migrateLocalPagination\([^]*?\n}/);
 assert(fn);
 vm.createContext(context);
-vm.runInContext(fn[0], context);
+vm.runInContext(source.match(/function storeLocal\([^]*?\n}/)[0] + '\n' + fn[0], context);
 context.migrateLocalPagination();
 assert.equal(context.page, 6);
 assert.equal(context.solvedThisCycle.size, 6);

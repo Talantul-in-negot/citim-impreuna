@@ -185,19 +185,51 @@ async function main() {
     assert.equal(reopened.Tracker.sends(), 1);
   }
 
-  // 8) Memoria telefonului e plină: răspunsul rămâne în buffer și pleacă mai târziu.
+  // 8) Memoria telefonului e plină: răspunsul pleacă direct din buffer, o singură dată;
+  //    fără internet așteaptă acolo.
   {
-    const { Tracker, storage, calls } = load((_, body) => response(201, body.map((e) => ({ client_event_id: e.client_event_id }))));
+    let online = false;
+    const sent = [];
+    const { Tracker, storage } = load((_, body) => {
+      if (!online) return response(503);
+      sent.push(...body.map((e) => e.verse_ref));
+      return response(201, body.map((e) => ({ client_event_id: e.client_event_id })));
+    });
     const set = storage.set.bind(storage);
     storage.set = () => { throw new Error('QuotaExceededError'); };
-    seed(Tracker, ['F1']);
+    seed(Tracker, ['F1', 'F2']);
     await Tracker.flush();
-    assert.equal(calls.length, 0);
     assert.equal(Tracker.hasPendingEvents(), true, 'A full phone must not drop the answer');
+    online = true;
+    await Tracker.flush();
+    assert.deepEqual(sent, ['F1', 'F2'], 'A full phone must still send the answers');
+    assert.equal(Tracker.hasPendingEvents(), false);
     storage.set = set;
     await Tracker.flush();
-    assert.equal(calls.length, 1);
+    assert.deepEqual(sent, ['F1', 'F2'], 'Nothing is sent twice after space is freed');
+    assert.equal(Tracker.needsResync(), false);
+  }
+
+  // 9) Copia bufferului a încăput, coada nu: după redeschidere răspunsurile tot pleacă.
+  {
+    const storage = new Map([['ci_unsaved_events', JSON.stringify([{ verse_ref: 'U1', _ci_event_id: 'u1', _ci_owner_id: USER }])]]);
+    const set = storage.set.bind(storage);
+    storage.set = (k, v) => { if (k === 'ci_pending_events') throw new Error('QuotaExceededError'); return set(k, v); };
+    const { Tracker, calls } = load((_, body) => response(201, body.map((e) => ({ client_event_id: e.client_event_id }))), { storage });
+    await Tracker.flush();
+    assert.deepEqual(calls.map((c) => c.body.map((e) => e.verse_ref)), [['U1']]);
     assert.equal(Tracker.hasPendingEvents(), false);
+  }
+
+  // 10) Refuz definitiv cu memoria plină: nu blochează răspunsurile de după el.
+  {
+    const { Tracker, storage, calls } = load((_, body) => (body.some((e) => e.verse_ref === 'X') ? stale('STALE_READING_PAGE') : response(201)));
+    storage.set = () => { throw new Error('QuotaExceededError'); };
+    seed(Tracker, ['X', 'Y']);
+    await Tracker.flush();
+    assert.equal(calls.at(-1).body[0].verse_ref, 'Y');
+    assert.equal(Tracker.hasPendingEvents(), false);
+    assert.equal(Tracker.needsResync(), true);
   }
 
   console.log('Offline queue: stale answers quarantined without blocking, transient errors preserved, first category saves with a pending queue.');

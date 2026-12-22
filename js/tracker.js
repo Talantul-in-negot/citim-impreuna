@@ -213,22 +213,27 @@ const Tracker = (() => {
     }
   }
 
+  // Tot ce e netrimis, în ordine și fără dubluri: coada, copia bufferului (poate avea
+  // și răspunsuri rămase de la o închidere) și ce e doar în memorie.
+  function allPending() {
+    const pending = readQueue();
+    const known = new Set(pending.map((evt) => evt[EVENT_ID_FIELD]));
+    for (const evt of readUnsaved().concat(bufferedEvents)) {
+      if (known.has(evt[EVENT_ID_FIELD])) continue;
+      known.add(evt[EVENT_ID_FIELD]);
+      pending.push(evt);
+    }
+    return pending;
+  }
+
   async function drainBufferedEvents() {
     if (bufferedEvents.length === 0 && readUnsaved().length === 0) return false;
     const result = await withQueueLock(() => {
-      // Fără await aici: bufferul și copia lui trec în coadă dintr-o singură
-      // mișcare. Copia poate avea și răspunsuri rămase de la o închidere.
-      const queue = readQueue();
-      const known = new Set(queue.map((evt) => evt[EVENT_ID_FIELD]));
-      for (const evt of readUnsaved().concat(bufferedEvents)) {
-        if (known.has(evt[EVENT_ID_FIELD])) continue;
-        known.add(evt[EVENT_ID_FIELD]);
-        queue.push(evt);
-      }
+      // Fără await aici: bufferul și copia lui trec în coadă dintr-o singură mișcare.
       try {
-        writeQueue(queue);
+        writeQueue(allPending());
       } catch {
-        return false; // memoria telefonului e plină: rămân în buffer
+        return false; // memoria telefonului e plină: rămân în buffer, de unde le trimite flush()
       }
       bufferedEvents = [];
       localStorage.removeItem(UNSAVED_KEY);
@@ -289,7 +294,9 @@ const Tracker = (() => {
 
   function quarantine(evt, reason) {
     const kept = readRejected().concat({ ...evt, _ci_rejected_reason: reason, _ci_rejected_at: new Date().toISOString(), _ci_rejected_seen: false });
-    localStorage.setItem(REJECTED_KEY, JSON.stringify(kept.slice(-MAX_REJECTED_EVENTS)));
+    try {
+      localStorage.setItem(REJECTED_KEY, JSON.stringify(kept.slice(-MAX_REJECTED_EVENTS)));
+    } catch { /* memoria e plină: refuzul nu se poate păstra, dar nu blochează restul cozii */ }
   }
 
   // Serverul ignoră fără eroare versetele deja rezolvate (alt telefon a ajuns mai
@@ -325,7 +332,12 @@ const Tracker = (() => {
 
   function removeFromQueue(events) {
     const ids = new Set(events.map((evt) => evt[EVENT_ID_FIELD]));
-    writeQueue(readQueue().filter((evt) => !ids.has(evt[EVENT_ID_FIELD])));
+    const left = (list) => list.filter((evt) => !ids.has(evt[EVENT_ID_FIELD]));
+    bufferedEvents = left(bufferedEvents);
+    const unsaved = readUnsaved(), queue = readQueue();
+    if (left(unsaved).length === 0) localStorage.removeItem(UNSAVED_KEY);
+    else if (left(unsaved).length < unsaved.length) localStorage.setItem(UNSAVED_KEY, JSON.stringify(left(unsaved)));
+    if (left(queue).length < queue.length) writeQueue(left(queue));
   }
 
   // Un lot e atomic: un singur eveniment învechit îl respinge întreg. Trimitem
@@ -364,7 +376,7 @@ const Tracker = (() => {
           if (!userId) return sentAny;
           // Send only events explicitly recorded for this account. Unclaimed
           // anonymous events stay local until a future explicit claim flow.
-          const batch = readQueue()
+          const batch = allPending()
             .filter((evt) => evt[EVENT_OWNER_FIELD] === userId)
             .slice(0, POST_BATCH_SIZE);
           if (batch.length === 0) return sentAny;

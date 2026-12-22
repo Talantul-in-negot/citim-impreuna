@@ -1,27 +1,27 @@
 // Keep these URLs in lock-step with the cache-busted URLs in index.html.
 // CacheStorage matches query strings, so precaching `js/app.js` does not make
 // `js/app.js?v=N` available on a fresh offline install.
-const CACHE = "citim-impreuna-v198";
+const CACHE = "citim-impreuna-v199";
 const ASSETS = [
   ".",
   "index.html",
   "css/style.css?v=94",
   "js/vendor/supabase.min.js?v=1",
   "js/config.js?v=44",
-  "js/auth.js?v=51",
+  "js/auth.js?v=52",
   "js/scenes.js?v=49",
   "js/verses-1samuel.js?v=49",
   "js/verses-2samuel.js?v=47",
   "js/verses.js?v=44",
   "js/verses-epistles.js?v=3",
   "js/reading-path.js?v=1",
-  "js/tracker.js?v=62",
+  "js/tracker.js?v=63",
   "js/pagination.js?v=1",
   "js/flashcard-art.js?v=6",
   "js/flashcard-progress.js?v=5",
   "js/flashcard-celebrate.js?v=3",
-  "js/flashcards.js?v=28",
-  "js/app.js?v=116",
+  "js/flashcards.js?v=29",
+  "js/app.js?v=117",
   "../shared/statistici.v1.js?v=10",
   "../shared/robotel.v2.js?v=18",
   "js/robotel-ajutor.js?v=10",
@@ -44,7 +44,8 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+        // doar versiunile vechi ale acestei aplicații: pe același site stau și copiile celorlalte
+        Promise.all(keys.filter((k) => k.startsWith("citim-impreuna-") && k !== CACHE).map((k) => caches.delete(k)))
       )
       .then(() => self.clients.claim())
   );
