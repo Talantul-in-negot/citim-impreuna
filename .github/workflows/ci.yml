@@ -49,6 +49,9 @@ jobs:
       - name: Username normalizer
         run: npm run check:names
 
+      - name: Robotel verse references
+        run: npm run check:robotel-references
+
       - name: Signup, login, logout and legacy accounts
         run: npm run check:auth
 

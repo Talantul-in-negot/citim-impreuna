@@ -25,6 +25,7 @@
     "build:epistle-catalog": "node scripts/build-epistle-catalog.js",
     "check:epistle-catalog": "node scripts/check-epistle-catalog.js",
     "check:epistle-answers": "node scripts/check-epistle-answers.js",
+    "check:robotel-references": "node scripts/check-robotel-references.js",
     "check:samuel-fixes": "node scripts/check-samuel-fixes.js",
     "check:points-today": "node scripts/check-points-today.js",
     "check:category-warning": "node scripts/check-category-warning.js",

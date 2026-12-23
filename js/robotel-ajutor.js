@@ -69,19 +69,45 @@
     }
     return INDEX;
   }
+  // Cărțile Bibliei: [numele, felurile în care e scris (fără diacritice)]. „N” = cartea are mai multe părți („1 Samuel”).
+  // Lista e completă, ca „Ioan 3:16” să primească un răspuns cinstit („nu e în aplicație”), nu primul verset cu numele Ioan.
+  const CARTI = [['Geneza', 'geneza|gen|facerea'], ['Exodul', 'exodul?|exod|iesirea'], ['Leviticul', 'leviticul?|lev'], ['Numeri', 'numeri|numerii'], ['Deuteronomul', 'deuteronomul?|deut'],
+    ['Iosua', 'iosua'], ['Judecătorii', 'judecatorii?|jud'], ['Rut', 'rut'], ['N Samuel', 'samuel|sam'], ['N Împărați', 'imparati|imp|regi'], ['N Cronici', 'cronici|cron'],
+    ['Ezra', 'ezra'], ['Neemia', 'neemia'], ['Estera', 'estera'], ['Iov', 'iov'], ['Psalmul', 'psalmii|psalmul|psalmi|psalm|ps'], ['Proverbele', 'proverbele|proverbe|prov|pildele'],
+    ['Eclesiastul', 'eclesiastul?|ecl'], ['Cântarea cântărilor', 'cantarea cantarilor'], ['Isaia', 'isaia|is'], ['Ieremia', 'ieremia|ier'], ['Plângerile lui Ieremia', 'plangerile(?: lui ieremia)?|plangeri'],
+    ['Ezechiel', 'ezechiel|ezec'], ['Daniel', 'daniel|dan'], ['Osea', 'osea'], ['Ioel', 'ioel'], ['Amos', 'amos'], ['Obadia', 'obadia'], ['Iona', 'iona'], ['Mica', 'mica'], ['Naum', 'naum'],
+    ['Habacuc', 'habacuc'], ['Țefania', 'tefania'], ['Hagai', 'hagai'], ['Zaharia', 'zaharia'], ['Maleahi', 'maleahi'],
+    ['Matei', 'matei|mat'], ['Marcu', 'marcu|marc'], ['Luca', 'luca'], ['Ioan', 'ioan'], ['Faptele apostolilor', 'faptele(?: apostolilor)?|fapte'], ['Romani', 'romani|rom'], ['N Corinteni', 'corinteni|cor'],
+    ['Galateni', 'galateni|gal'], ['Efeseni', 'efeseni|efes'], ['Filipeni', 'filipeni|filip'], ['Coloseni', 'coloseni|col'], ['N Tesaloniceni', 'tesaloniceni|tes'], ['N Timotei', 'timotei|tim'],
+    ['Tit', 'tit'], ['Filimon', 'filimon'], ['Evrei', 'evrei|evr'], ['Iacov', 'iacov'], ['N Petru', 'petru|petr'], ['N Ioan', 'ioan'], ['Iuda', 'iuda'], ['Apocalipsa', 'apocalipsa|apoc']];
+  const REF = CARTI.map(([nume, re]) => ({ nume, parti: nume.startsWith('N '), re: new RegExp('^' + (nume.startsWith('N ') ? '([123]) ?' : '()') + '(?:' + re + ')(?: (?:capitolul|cap))? (\\d{1,3})(?:(?: (?:cu|v|vers|verset|versetul|versetele))? (\\d{1,3})(?:(?: pana)?(?: la)? (\\d{1,3}))?)?$') }));
+  const CERERE = /^(?:(?:unde (?:gasesc|este|e|scrie)|(?:vreau|as vrea) sa citesc|citeste(?: mi)?|arata mi|spune mi|deschide|cauta|gaseste(?: mi)?|ce (?:scrie|spune|zice)(?: (?:in|la))?|ce e la) )?(?:(?:versetul|versetele|capitolul|textul) )?(?:din )?(?:(?:evanghelia (?:dupa|lui)|epistola (?:catre|lui)|cartea(?: lui)?) )?/;
+  // „1 Samuel 17”, „întâi Samuel 17 cu 4”, „unde găsesc Psalmul 23?”, „Filipeni 4:6-7” → { nume, parti, nr, ch, vs, la }
+  function referinta(q) {
+    const n = Robotel.norm(q).replace(CERERE, '').replace(/^(?:intai|prima|i) (?=[a-z])/, '1 ').replace(/^(?:a doua|doi|ii) (?=[a-z])/, '2 ').replace(/^(\d) (?:a )?(?:epistola|carte)[a-z]* (?:catre|a lui|lui) /, '$1 ');
+    for (const c of REF) { const m = n.match(c.re); if (m) return { nume: m[1] ? c.nume.replace('N', m[1]) : c.nume, ch: +m[2], vs: m[3] ? +m[3] : null, la: m[4] ? +m[4] : null }; }
+    const s = n.match(/^samuel (\d{1,3})(?: (\d{1,3}))?$/); // fără „1” sau „2” în față
+    return s ? { alege: ['1 Samuel', '2 Samuel'].map(x => x + ' ' + s[1] + (s[2] ? ':' + s[2] : '')) } : null;
+  }
   function dupaReferinta(q, R) {
-    const m = R.norm(q).match(/^((?:[123] )?[a-z]+) (\d+)(?: (\d+))?$/);
-    const carte = m && indexVersete().get(m[1]);
-    if (!carte) return null;
-    const { h } = R, ch = +m[2], vs = m[3] ? +m[3] : null, lista = carte.cap.get(ch);
+    const r = referinta(q); if (!r) return null;
+    const { h } = R, spune = (...k) => h('div', { class: 'helper-card' }, ...k);
+    const buton = t => h('button', { type: 'button', class: 'btn sec', onclick: () => R.ask(t) }, t);
+    if (r.alege) return { gasit: true, noduri: [spune(h('p', {}, 'Pe care o cauți?'), ...r.alege.map(buton))] };
+    const carte = indexVersete().get(R.norm(r.nume));
+    if (!carte) return { gasit: null, noduri: [spune(h('p', {}, r.nume + ' ' + r.ch + (r.vs ? ':' + r.vs : '') + ' nu e în aplicație.'),
+      h('p', {}, 'Aici poți citi: ' + [...indexVersete().values()].map(x => x.nume).join(', ') + '.'))] };
+    // cartea cu un singur capitol: „Iuda 3” înseamnă versetul 3
+    if (carte.cap.size === 1 && r.vs == null && r.ch > 1) { r.vs = r.ch; r.ch = 1; }
+    const { ch, vs } = r, la = r.la && r.la > vs ? r.la : vs, lista = carte.cap.get(ch);
     if (!lista) {
       const caps = [...carte.cap.keys()];
       return { gasit: false, noduri: [h('div', { class: 'helper-card' }, h('p', {}, `${carte.nume} are capitolele ${Math.min(...caps)}–${Math.max(...caps)} în aplicație. Capitolul ${ch} nu e aici.`))] };
     }
-    const verse = vs == null ? lista : lista.filter(x => x.vs === vs);
+    const verse = vs == null ? lista : lista.filter(x => x.vs >= vs && x.vs <= la);
     if (!verse.length) return { gasit: false, noduri: [h('div', { class: 'helper-card' }, h('p', {}, `${carte.nume} ${ch} are versetele 1–${lista[lista.length - 1].vs}. Versetul ${vs} nu e aici.`))] };
     const rand = x => h('p', {}, h('b', { style: 'display:inline' }, x.vs + ' '), x.text);
-    return { gasit: true, noduri: [h('div', { class: 'helper-card' }, h('p', { class: 'helper-kind' }, `${carte.nume} ${ch}${vs == null ? '' : ':' + vs}`), ...verse.map(rand),
+    return { gasit: true, noduri: [h('div', { class: 'helper-card' }, h('p', { class: 'helper-kind' }, `${carte.nume} ${ch}${vs == null ? '' : ':' + vs}${la > vs ? '–' + la : ''}`), ...verse.map(rand),
       vs == null ? null : h('button', { type: 'button', class: 'btn sec', onclick: () => R.ask(`${carte.nume} ${ch}`) }, 'Citește tot capitolul'))] };
   }
 
@@ -117,7 +143,9 @@
     exerseaza: () => null, // secțiunile din statistici sunt capitole deja citite
     glosar: G,
     faq: FAQ,
-    sinonime: [['parcurs', 'ciclu'], ['streak', 'zile la rand', 'serie'], ['puncte', 'punctaj', 'scor'], ['clasament', 'top']],
+    sinonime: [['parcurs', 'ciclu'], ['streak', 'zile la rand', 'serie'], ['puncte', 'punctaj', 'scor'], ['clasament', 'top'],
+      // cuvinte de azi → cuvintele din traducere
+      ['iubire', 'dragoste'], ['curaj', 'indrazneala'], ['fericire', 'bucurie'], ['furie', 'manie'], ['suparare', 'intristare']],
     sugestii: ['Cum primesc puncte?', 'Ce este streakul?', 'Ce este un parcurs?', 'Cum schimb categoria?'],
     deschide: f => { const b = BUTON[f] && document.getElementById(BUTON[f]); if (b) b.click(); },
     zona: 'main',
@@ -126,6 +154,7 @@
   // „Salut [nume]!” în loc de titlul implicit, cât timp cineva e conectat; app.js îl reapelează la conectare/deconectare
   const salut = n => Robotel.titlu(n ? 'Salut ' + n + '!' : null);
   window.RobotelNume = salut;
+  window.RobotelReferinta = referinta; // pentru teste
   try { salut(typeof Auth !== 'undefined' ? Auth.currentUser() : null); } catch (e) { /* sesiunea se încarcă: app.js îl apelează după */ }
 
   // cât e deschisă o fereastră a aplicației (cont, streak, categorie), robotelul se ascunde, ca să nu acopere butoanele
