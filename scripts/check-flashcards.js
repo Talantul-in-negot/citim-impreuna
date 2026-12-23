@@ -65,6 +65,41 @@ assert.match(ordered[ordered.length - 1].ref, /^2 Samuel 2[34]/, "șirul se term
   assert.deepStrictEqual(await open('t', 400, { statusCode: '403', message: 'jwt expired' }), { ok: true, asked: 1, kept: true }, 'Sesiune expirată: din copie');
   assert.deepStrictEqual(await open('t', 400, { statusCode: '404', message: 'Object not found' }), { ok: false, asked: 1, kept: false }, 'Fără drept: copia dispare');
   assert.deepStrictEqual(await open('t', 200, CARDS), { ok: true, asked: 1, kept: true });
+
+  // Locul din parcurs: prima întrebare fără răspuns din cont, aceeași pe orice telefon, și înapoi la cele sărite.
+  const L = require(path), order = L.chronological(L.CARDS).map((c) => c.id), last = order.length;
+  const node = () => ({ children: [], dataset: {}, style: {}, classList: { add() {} }, on: {}, setAttribute() {}, focus() {}, scrollIntoView() {},
+    append(...k) { this.children.push(...k); }, appendChild(k) { this.children.push(k); }, prepend() {}, replaceChildren(...k) { this.children = k; },
+    addEventListener(n, fn) { this.on[n] = fn; }, getBoundingClientRect: () => ({ top: 0 }), querySelector: () => null });
+  globalThis.document = { createElement: node, dispatchEvent() {} };
+  let done, wrong, full;
+  globalThis.FlashcardProgress = { userId: () => ME, load: () => new Set(done), history: () => wrong.map((id) => ({ t: 1, id, a: 'x' })),
+    mark: (id) => { if (!full) done.push(id); return true; }, miss: (id) => { if (!full) wrong.push(id); }, summary: () => ({ pct: 0 }), sync: async () => false };
+  const SAVED = `citim:intrebari:sesiune:${ME}`;
+  const start = (answered, missed, savedAt, noSpace = false) => {
+    done = answered.map((n) => order[n - 1]); wrong = missed.map((n) => order[n - 1]); full = noSpace;
+    delete store[SAVED];
+    if (savedAt) store[SAVED] = JSON.stringify({ mode: 'all', chrono: 1, order, i: savedAt - 1, ok: 0 });
+    const host = node();
+    L.render(host);
+    const [counter, card, opts, , next] = host.children[0].children;
+    return { at: () => Number((/^Întrebarea (\d+) din/.exec(counter.textContent) || [])[1]) || card.children[0].textContent,
+      go(right = true) { const c = L.CARDS.find((x) => x.id === order[this.at() - 1]);
+        opts.children.find((b) => (b.textContent === c.answer) === right).on.click(); next.on.click(); return this.at(); } };
+  };
+  const range = (a, b, skip = []) => Array.from({ length: b - a + 1 }, (_, i) => a + i).filter((n) => !skip.includes(n));
+  for (const savedAt of [0, 63]) { // browser nou și telefonul rămas la 63
+    const s = start(range(1, 62, [4, 10]), [63], savedAt);
+    assert.strictEqual(s.at(), 4, `începe la prima sărită (loc salvat: ${savedAt})`);
+    assert.strictEqual(s.go(), 10, 'sare peste cele cu răspuns');
+    assert.strictEqual(s.go(false), 64, 'și răspunsul greșit contează ca răspuns');
+    assert.strictEqual(s.go(), 65);
+  }
+  const noSpace = start([1], [], 0, true);
+  assert.deepStrictEqual([noSpace.at(), noSpace.go(), noSpace.go()], [2, 3, 4], 'cu memoria plină nu rămâne pe loc');
+  assert.match(String(start(range(1, last, [4]), [], 0).go()), /^Ai terminat!/, 'după ultima rămasă se termină');
+  const again = start(range(1, last), [], 0);
+  assert.deepStrictEqual([again.at(), again.go()], [1, 2], 'cu toate rezolvate se reiau pe rând');
 })().catch((e) => { console.error(e); process.exitCode = 1; });
 
 console.log(`Flashcards: ${F.CARDS.length} de întrebări cu câte 3 variante, ok`);

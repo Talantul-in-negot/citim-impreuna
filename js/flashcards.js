@@ -236,14 +236,17 @@ const Flashcards = (() => {
     return null;
   }
   const loadSession = () => readSession(keyFor("history")) || readSession(keyFor("all"));
-  // Prima întrebare din șir la care contul n-a răspuns încă (nici corect, nici greșit); null fără cont.
-  function accountPosition(order) {
+  // Prima întrebare din șir la care contul n-a răspuns încă (nici corect, nici greșit);
+  // order.length când a răspuns la toate; null fără cont. `tried`: răspunsurile din pagina deschisă
+  // (cu memoria telefonului plină ele nu se pot salva, iar șirul ar rămâne pe loc).
+  function accountPosition(order, tried = []) {
     const P = progress(), account = P && P.history();
     if (!account) return null;
     const answered = P.load();
     for (const x of account) answered.add(x.id);
+    for (const id of tried) answered.add(id);
     const i = order.findIndex((id) => !answered.has(id));
-    return i < 0 ? 0 : i;
+    return i < 0 ? order.length : i;
   }
   function saveSession(o) { try { localStorage.setItem(keyFor(o.mode), JSON.stringify(o)); } catch { /* fără stocare: doar în sesiune */ } }
   function clearSession(mode) { try { localStorage.removeItem(keyFor(mode)); } catch { /* nimic */ } }
@@ -263,24 +266,29 @@ const Flashcards = (() => {
       return;
     }
     let session = null;
+    const tried = new Set();
     if (opts.mistakesOnly) {
       const list = mistakes();
       if (list.length) session = { mode: "mistakes", order: shuffle(list).map((c) => c.id), i: 0, ok: 0 };
     }
-    session = session || loadSession() || resume();
+    session = session || loadSession() || newAll();
     catchUp();
-    // parcursul continuă de unde a ajuns contul, și pe alt telefon
-    function resume() {
-      const o = newAll();
-      o.i = accountPosition(o.order) || 0;
-      return o;
-    }
+    // Parcursul merge la prima întrebare fără răspuns din cont, și înapoi la cele sărite,
+    // ca pe orice telefon să apară aceeași întrebare.
     function catchUp() {
       if (session.mode !== "all" || session.again) return false;
-      const at = accountPosition(session.order);
-      if (at === null || at <= session.i) return false;
+      const at = accountPosition(session.order, tried);
+      if (at === null || at === session.i) return false;
+      if (at === session.order.length) { session.again = 1; return false; } // a răspuns la toate: le reia pe rând
       session.i = at;
       return true;
+    }
+    function advance() {
+      if (session.mode === "all" && !session.again) {
+        const at = accountPosition(session.order, tried);
+        if (at !== null) session.i = at;
+      }
+      draw();
     }
     // chrono marchează șirul nou; un șir „toate” salvat pe vremea amestecării se reia de la început
     function newAll() { return { mode: "all", chrono: 1, order: chronological(cards()).map((c) => c.id), i: 0, ok: 0 }; }
@@ -320,7 +328,7 @@ const Flashcards = (() => {
     function backToRun() {
       const b = el("button", "btn secondary", "← Înapoi la întrebări");
       b.type = "button";
-      b.addEventListener("click", () => { clearSession(session.mode); session = readSession(keyFor("all")) || resume(); draw(); });
+      b.addEventListener("click", () => { clearSession(session.mode); session = readSession(keyFor("all")) || newAll(); catchUp(); draw(); });
       return b;
     }
 
@@ -503,6 +511,7 @@ const Flashcards = (() => {
         }
       }
       log(c, chosen);
+      tried.add(c.id);
       if (session.mode === "history" && progress()) progress().reviewed(c.id);
       if (!ok) {
         addHistory(c, chosen);
@@ -530,7 +539,7 @@ const Flashcards = (() => {
       // cardul vine după o clipă, ca să se vadă întâi răspunsul corect
       if (won.some((w) => w.type !== "count")) setTimeout(() => party().show(won, () => next.focus({ preventScroll: true })), 700);
     }
-    next.addEventListener("click", draw);
+    next.addEventListener("click", advance);
     draw();
     if (opts.history) showHistory();
     if (progress()) progress().sync().then((ok) => {
