@@ -225,10 +225,10 @@ const Flashcards = (() => {
     try {
       const o = JSON.parse(localStorage.getItem(key));
       if (o && Array.isArray(o.order) && o.order.length && o.i >= 0 && o.i < o.order.length && o.order.every((id) => cards().some((c) => c.id === id)) && keyFor(o.mode) === key && (o.mode !== "all" || o.chrono)) {
-        // s-au adăugat întrebări: șirul se reface, rămânând la aceeași întrebare
+        // s-au adăugat întrebări: șirul se reface, iar cele noi se arată și celor care le terminaseră
         if (o.mode === "all" && o.order.length !== cards().length) {
           const order = chronological(cards()).map((c) => c.id);
-          return { ...o, order, i: order.indexOf(o.order[o.i]) };
+          return { ...o, order, i: order.indexOf(o.order[o.i]), again: 0 };
         }
         return o;
       }
@@ -377,7 +377,7 @@ const Flashcards = (() => {
       }
       const back = el("button", "btn secondary", "← Înapoi la întrebări");
       back.type = "button";
-      back.addEventListener("click", () => { wrap.replaceChildren(...quizNodes); draw(); });
+      back.addEventListener("click", () => { wrap.replaceChildren(...quizNodes); advance(); });
       nodes.push(back);
       wrap.replaceChildren(...nodes);
       wrap.scrollIntoView({ block: "start" });
@@ -432,7 +432,7 @@ const Flashcards = (() => {
         });
         const back = el("button", "btn secondary", "← Înapoi la întrebări");
         back.type = "button";
-        back.addEventListener("click", () => { wrap.replaceChildren(...quizNodes); draw(); });
+        back.addEventListener("click", () => { wrap.replaceChildren(...quizNodes); advance(); });
         nodes.push(back);
         wrap.replaceChildren(...nodes);
       };
