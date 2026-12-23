@@ -284,7 +284,7 @@ const Flashcards = (() => {
       if (session.mode !== "all" || session.again) return false;
       const at = accountPosition(session.order, tried);
       if (at === null || at === session.i) return false;
-      if (at === session.order.length) { session.again = 1; return false; } // a răspuns la toate: le reia pe rând
+      if (at === session.order.length) { session = { ...newAll(), again: 1 }; return true; } // a răspuns la toate: le reia de la început
       session.i = at;
       return true;
     }
@@ -450,8 +450,11 @@ const Flashcards = (() => {
     function finish() {
       clearSession(session.mode);
       const total = session.order.length, m = mistakes().length;
+      // parcursul se poate face pe mai multe telefoane: se numără corectele din cont, nu doar cele de aici
+      const P = progress(), known = session.mode === "all" && !session.again && P && P.userId() ? P.load() : new Set();
+      const right = Math.max(session.ok, session.order.filter((id) => known.has(id)).length);
       const done = session.all ? "S-au terminat întrebările greșite din istoric!" : "Ai terminat!";
-      card.replaceChildren(el("span", "fc-text", `${done} Corecte: ${session.ok} din ${total}.`));
+      card.replaceChildren(el("span", "fc-text", `${done} Corecte: ${right} din ${total}.`));
       optsBox.replaceChildren();
       feedback.textContent = session.all ? "Data viitoare începi iar cu prima." : m > 0 ? `Mai ai ${m} ${m === 1 ? "întrebare greșită" : "întrebări greșite"} de repetat.` : "Nicio greșeală rămasă. Bravo!";
       counter.textContent = session.mode === "mistakes" ? "De repetat" : session.mode === "history" ? "Istoric greșeli" : "Toate întrebările";

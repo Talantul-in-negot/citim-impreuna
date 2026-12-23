@@ -109,6 +109,8 @@ assert.match(ordered[ordered.length - 1].ref, /^2 Samuel 2[34]/, "șirul se term
   const noSpace = start([1], [], 0, true);
   assert.deepStrictEqual([noSpace.at(), noSpace.go(), noSpace.go()], [2, 3, 4], 'cu memoria plină nu rămâne pe loc');
   assert.match(String(start(range(1, last, [4]), [], 0).go()), /^Ai terminat!/, 'după ultima rămasă se termină');
+  assert.strictEqual(start(range(1, last, [4, 5]), [5], 0).go(), `Ai terminat! Corecte: ${last - 1} din ${last}.`, 'finalul numără corectele din cont, nu doar cele de pe acest telefon');
+  assert.strictEqual(start(range(1, last), [], 63).at(), 1, 'cu toate rezolvate, reluarea începe cu prima');
   const again = start(range(1, last), [], 0);
   assert.deepStrictEqual([again.at(), again.go()], [1, 2], 'cu toate rezolvate se reiau pe rând');
   const finished = { mode: 'all', chrono: 1, order: order.filter((_, i) => i !== 3), i: 20, ok: 0, again: 1 };
