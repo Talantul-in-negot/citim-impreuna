@@ -112,6 +112,9 @@
     nota: 'Caut în versete (așa cum sunt în Biblie) și în regulile aplicației.',
     cunostinte: versete,
     raspunde: (q, R) => intrebariGresite(q, R) || dupaReferinta(q, R) || R.implicit(q),
+    pot: 'îți spun cum merge aplicația și caut în versete',
+    progres: 'Cu un cont (butonul 👤) îți regăsești rezultatul pe orice dispozitiv: intri cu același nume și aceeași parolă.',
+    exerseaza: () => null, // secțiunile din statistici sunt capitole deja citite
     glosar: G,
     faq: FAQ,
     sinonime: [['parcurs', 'ciclu'], ['streak', 'zile la rand', 'serie'], ['puncte', 'punctaj', 'scor'], ['clasament', 'top']],
