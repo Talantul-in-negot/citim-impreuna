@@ -84,7 +84,9 @@ assert.match(ordered[ordered.length - 1].ref, /^2 Samuel 2[34]/, "șirul se term
     const host = node();
     L.render(host);
     const [counter, card, opts, , next, extra] = host.children[0].children;
-    return { host, at: () => Number((/^Întrebarea (\d+) din/.exec(counter.textContent) || [])[1]) || card.children[0].textContent,
+    return { host, number: () => counter.textContent,
+      at: () => { const t = card.children[1]; if (!t) return card.children[0].textContent;
+        const text = t.textContent || t.children[0]; return order.indexOf(L.CARDS.find((c) => c.question.startsWith(text)).id) + 1; },
       go(right = true) { const c = L.CARDS.find((x) => x.id === order[this.at() - 1]);
         opts.children.find((b) => (b.textContent === c.answer) === right).on.click(); next.on.click(); return this.at(); },
       viaMap() { const c = L.CARDS.find((x) => x.id === order[this.at() - 1]);
@@ -96,9 +98,12 @@ assert.match(ordered[ordered.length - 1].ref, /^2 Samuel 2[34]/, "șirul se term
   for (const savedAt of [0, 63]) { // browser nou și telefonul rămas la 63
     const s = start(range(1, 62, [4, 10]), [63], savedAt);
     assert.strictEqual(s.at(), 4, `începe la prima sărită (loc salvat: ${savedAt})`);
+    assert.strictEqual(s.number(), `Întrebarea 62 din ${last}`, 'numără întrebările rezolvate, nu locul în listă');
     assert.strictEqual(s.go(), 10, 'sare peste cele cu răspuns');
+    assert.strictEqual(s.number(), `Întrebarea 63 din ${last}`, 'numărul crește cu unu');
     assert.strictEqual(s.go(false), 64, 'și răspunsul greșit contează ca răspuns');
     assert.strictEqual(s.go(), 65);
+    assert.strictEqual(s.number(), `Întrebarea 65 din ${last}`, 'fără sărite, numărul e și locul');
   }
   assert.strictEqual(start(range(1, 62, [4, 10]), [63], 0).viaMap(), 10, 'și la întoarcerea din hartă sare peste cele cu răspuns');
   const noSpace = start([1], [], 0, true);

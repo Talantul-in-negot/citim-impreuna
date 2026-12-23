@@ -236,15 +236,20 @@ const Flashcards = (() => {
     return null;
   }
   const loadSession = () => readSession(keyFor("history")) || readSession(keyFor("all"));
-  // Prima întrebare din șir la care contul n-a răspuns încă (nici corect, nici greșit);
-  // order.length când a răspuns la toate; null fără cont. `tried`: răspunsurile din pagina deschisă
-  // (cu memoria telefonului plină ele nu se pot salva, iar șirul ar rămâne pe loc).
-  function accountPosition(order, tried = []) {
+  // Întrebările la care contul a răspuns (corect sau greșit); null fără cont. `tried`: răspunsurile din
+  // pagina deschisă (cu memoria telefonului plină ele nu se pot salva, iar șirul ar rămâne pe loc).
+  function answeredIds(tried) {
     const P = progress(), account = P && P.history();
     if (!account) return null;
     const answered = P.load();
     for (const x of account) answered.add(x.id);
     for (const id of tried) answered.add(id);
+    return answered;
+  }
+  // Prima întrebare din șir fără răspuns; order.length când a răspuns la toate; null fără cont.
+  function accountPosition(order, tried) {
+    const answered = answeredIds(tried);
+    if (!answered) return null;
     const i = order.findIndex((id) => !answered.has(id));
     return i < 0 ? order.length : i;
   }
@@ -476,6 +481,13 @@ const Flashcards = (() => {
       }
     }
 
+    // A câta întrebare rezolvată e, nu locul în listă: șirul sare peste cele cu răspuns, iar numărul ar sări și el.
+    function showNumber() {
+      const answered = session.mode === "all" && !session.again && answeredIds(tried);
+      const n = answered ? session.order.filter((id) => answered.has(id)).length + 1 : session.i + 1;
+      counter.textContent = `${session.mode === "mistakes" ? "De repetat · " : session.mode === "history" ? "Istoric greșeli · " : ""}Întrebarea ${n} din ${session.order.length}`;
+    }
+
     function draw() {
       if (session.i >= session.order.length) { finish(); return; }
       const c = cards().find((x) => x.id === session.order[session.i]);
@@ -485,7 +497,7 @@ const Flashcards = (() => {
       feedback.className = "fc-feedback";
       next.hidden = false;
       next.style.visibility = "hidden";   // locul butonului e rezervat, ca nimic să nu se mute
-      counter.textContent = `${session.mode === "mistakes" ? "De repetat · " : session.mode === "history" ? "Istoric greșeli · " : ""}Întrebarea ${session.i + 1} din ${session.order.length}`;
+      showNumber();
       optsBox.replaceChildren(...optionsFor(c).map((text) => {
         const b = el("button", "fc-opt", text);
         b.type = "button";
@@ -545,7 +557,9 @@ const Flashcards = (() => {
     if (progress()) progress().sync().then((ok) => {
       if (!ok) return;
       // abia acum se știe ce e în cont: dacă întrebarea de pe ecran n-a fost atinsă, sărim la locul contului
-      if (wrap.querySelector(".fc-opt:not(:disabled)") && catchUp()) draw();
+      const waiting = wrap.querySelector(".fc-opt:not(:disabled)");
+      if (waiting && catchUp()) draw();
+      else if (waiting) { showNumber(); drawExtra(); }
       else if (wrap.querySelector(".fc-map-btn")) drawExtra();
       else if (wrap.querySelector(".fc-hist-title") && opts.history) showHistory();
     });
