@@ -241,7 +241,30 @@ async function checkProgressGate() {
     /storeLocal\(STORAGE_SYNCED, requestedOwner\)/, 'A successful sync must be remembered on the device');
 }
 
+// Clasamentul citit de pe server aduce la zi și steluța, dacă arată altceva.
+async function checkLeaderboardSync() {
+  const run = async (mine, shown) => {
+    let syncs = 0;
+    const node = () => ({ appendChild() {}, addEventListener() {}, set innerHTML(v) {} });
+    const context = {
+      score: shown, readingScreen: true, el: { container: node() }, document: { createElement: node },
+      renderPage() {}, renderStatsFromScores() {}, syncProgressFromCloud: async () => {}, syncScoreFromServer: () => { syncs++; },
+      Auth: { getUserId: () => 'eu', isLoggedIn: () => true },
+      Tracker: { enabled: true, fetchScores: async () => [{ user_id: 'altul', points: 5 }, { user_id: 'eu', points: mine }] },
+    };
+    for (const k of ['closeStreakModal', 'closeStreakCelebration', 'updateCheckButton', 'hideDailyStreak']) context[k] = () => {};
+    Object.assign(context.el, { checkBtn: {}, nextBtn: {}, progress: {}, cheer: {} });
+    vm.createContext(context);
+    vm.runInContext(pick(app, /async function renderStats\(\)[^]*?\n}/, 'renderStats'), context);
+    await context.renderStats();
+    return syncs;
+  };
+  assert.equal(await run(101060, 100920), 1, 'A newer score on the server must refresh the star');
+  assert.equal(await run(101060, 101060), 0);
+}
+
 (async () => {
+  await checkLeaderboardSync();
   await checkStreak();
   await checkRegister();
   await checkServiceWorker();

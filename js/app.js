@@ -1883,6 +1883,12 @@ async function renderStats() {
       return;
     }
     renderStatsFromScores(wrap, scores);
+    // Clasamentul e citit chiar acum: dacă steluța arată altceva (s-a citit pe alt
+    // telefon), cerem din nou punctajul. syncProgressFromCloud îl sare când de pe
+    // acest telefon n-a plecat nimic.
+    const me = Auth.getUserId();
+    const mine = me && scores.find((s) => s.user_id === me);
+    if (mine && Number(mine.points) !== score) syncScoreFromServer();
   } catch {
     wrap.innerHTML = "<p>Statisticile au nevoie de internet. Încearcă din nou mai târziu.</p>";
   }
@@ -2003,11 +2009,14 @@ Tracker.flush();
 // asta, scorul se resincroniza la revenirea pe tab dar pagina ramanea inghetata
 // la ce era local (syncProgressFromCloud rula o singura data per incarcare de
 // pagina), asa ca cele doua puteau ajunge sa arate stari diferite.
-document.addEventListener("visibilitychange", () => {
+// Pe calculator, trecerea dintr-o fereastră în alta nu ascunde pagina: acolo vine doar „focus”.
+function resyncOnReturn() {
   if (document.hidden || !userName) return;
   refreshStreakDay();
   syncSessionFromCloud();
-});
+}
+document.addEventListener("visibilitychange", resyncOnReturn);
+window.addEventListener("focus", resyncOnReturn);
 
 function refreshStreakDay() {
   if (!userName || !readingStreakStatus || readingStreakStatus.day === readingDayNumber(Date.now())) return;
