@@ -102,6 +102,8 @@ const el = {
   authCloseBtn: document.getElementById("auth-close-btn"),
   registerBtn: document.getElementById("register-btn"),
   registerCategory: document.getElementById("register-category"),
+  registerFields: document.getElementById("register-fields"),
+  authIntro: document.getElementById("auth-intro"),
   accountCategory: document.getElementById("account-category"),
   changeCategoryBtn: document.getElementById("change-category-btn"),
   changePasswordBtn: document.getElementById("change-password-btn"),
@@ -1367,15 +1369,15 @@ function landFlameInCard(overlay) {
   hero.style.setProperty("--to-s", String(to.width / w));
 }
 
-function showWelcomeMessage(name) {
+function showWelcomeMessage(name, isNew = false) {
   const overlay = document.createElement("div");
   overlay.className = "welcome-overlay";
   overlay.innerHTML = `
     <section class="welcome-modal" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
       <div class="welcome-body">
-        <h2 id="welcome-title">Bine ai revenit, ${escapeHtml(name)}!</h2>
-        <p>Domnul să te binecuvânteze!</p>
-        <button class="btn primary" type="button">Continuă</button>
+        <h2 id="welcome-title">Bine ai ${isNew ? "venit" : "revenit"}, ${escapeHtml(name)}!</h2>
+        <p>${isNew ? "Alege cuvântul care lipsește." : "Domnul să te binecuvânteze!"}</p>
+        <button class="btn primary" type="button">${isNew ? "Începe" : "Continuă"}</button>
       </div>
     </section>`;
   overlay.querySelector("button").addEventListener("click", () => overlay.remove());
@@ -1488,7 +1490,7 @@ function updateUserChip() {
 function appVersionText() {
   const src = document.querySelector('script[src*="js/app.js"]')?.getAttribute("src") || "";
   const version = /[?&]v=(\d+)/.exec(src)?.[1] || "?";
-  const streak = el.streakCaption?.textContent?.trim();
+  const streak = Auth.isLoggedIn() && el.streakCaption?.textContent?.trim();
   return `Versiune aplicație: v${version}${streak ? ` · Streak: ${streak}` : ""}`;
 }
 
@@ -1508,9 +1510,24 @@ function showAuthModal() {
   } else {
     el.authLogged.hidden = true;
     el.authForm.hidden = false;
-    el.loginError.hidden = true;
+    setRegisterMode(false);
     el.loginUsername.focus();
   }
+}
+
+// Un singur formular: categoria și explicațiile ei apar doar când se creează un cont.
+function setRegisterMode(on) {
+  el.registerFields.hidden = !on;
+  el.authIntro.textContent = on
+    ? "Alege un nume, o parolă și categoria ta."
+    : "Conectează-te ca să-ți salvezi rezultatul și să apari în clasament.";
+  el.loginPassword.autocomplete = on ? "new-password" : "current-password";
+  el.loginBtn.textContent = on ? "Am deja cont" : "Intră în cont";
+  for (const [btn, primary] of [[el.loginBtn, !on], [el.registerBtn, on]]) {
+    btn.classList.toggle("primary", primary);
+    btn.classList.toggle("secondary", !primary);
+  }
+  el.loginError.hidden = true;
 }
 
 function hideAuthModal() {
@@ -1573,6 +1590,7 @@ async function handlePasswordChange(event) {
 }
 
 async function handleLogin() {
+  if (!el.registerFields.hidden) { setRegisterMode(false); return; }
   const username = el.loginUsername.value.trim();
   const password = el.loginPassword.value;
   if (!username || !password) { setAuthError(el.loginError, "Completează ambele câmpuri."); return; }
@@ -1594,6 +1612,7 @@ async function handleLogin() {
 }
 
 async function handleRegister() {
+  if (el.registerFields.hidden) { setRegisterMode(true); return; }
   const username = el.loginUsername.value.trim();
   const password = el.loginPassword.value;
   const category = el.registerCategory.value;
@@ -1627,7 +1646,7 @@ async function handleRegister() {
     updateUserChip();
     el.loginPassword.value = "";
     await syncSessionFromCloud();
-    if (hasReadingCategory()) showWelcomeMessage(userName);
+    if (hasReadingCategory()) showWelcomeMessage(userName, true);
   } catch (err) {
     setAuthError(el.loginError, err.message);
   } finally {
@@ -1992,7 +2011,7 @@ el.userChip.addEventListener("click", showAuthModal);
 el.logoutBtn?.addEventListener("click", handleLogout);
 el.loginBtn?.addEventListener("click", handleLogin);
 el.authLogoutBtn?.addEventListener("click", handleLogout);
-el.loginPassword?.addEventListener("keydown", (e) => { if (e.key === "Enter") handleLogin(); });
+el.loginPassword?.addEventListener("keydown", (e) => { if (e.key === "Enter") (el.registerFields.hidden ? handleLogin : handleRegister)(); });
 el.registerBtn?.addEventListener("click", handleRegister);
 el.authCloseBtn?.addEventListener("click", hideAuthModal);
 el.changePasswordBtn?.addEventListener("click", showPasswordForm);

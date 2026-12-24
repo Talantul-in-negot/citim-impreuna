@@ -149,15 +149,18 @@
 
       <!-- Stare: neconectat — un singur formular, două butoane (Intră / Creează) -->
       <div id="auth-form">
-        <p class="auth-intro">Conectează-te ca să-ți salvezi rezultatul și să apari în clasament.</p>
+        <p class="auth-intro" id="auth-intro">Conectează-te ca să-ți salvezi rezultatul și să apari în clasament.</p>
         <input id="login-username" type="text" maxlength="30" placeholder="Nume utilizator" autocomplete="username" />
         <input id="login-password" type="password" maxlength="50" placeholder="Parolă" autocomplete="current-password" />
+        <!-- Doar la crearea contului: apar după „Creează cont” -->
+        <div id="register-fields" hidden>
         <label class="category-label" for="register-category">Categoria de vârstă</label>
         <select class="category-select" id="register-category" aria-describedby="register-category-note">
           <option value="">Alege categoria</option>
         </select>
-        <p class="category-note" id="register-category-note">Necesară pentru un cont nou. Poți folosi aplicația și doar pentru lectură și antrenament.</p>
+        <p class="category-note" id="register-category-note">Poți folosi aplicația și doar pentru lectură și antrenament.</p>
         <p class="category-note">Clasa a XII-a: 18–35 de ani. Clasa a XI-a: X–XI, inclusiv la 18 ani. Pentru ediția 2027, cei care împlinesc 35 de ani până la 31 decembrie 2026 aleg 35+.</p>
+        </div>
         <p class="auth-error" id="login-error" hidden></p>
         <div class="modal-actions">
           <button class="btn primary" id="login-btn">Intră în cont</button>
@@ -262,7 +265,7 @@
   <script src="js/flashcard-progress.js?v=5"></script>
   <script src="js/flashcard-celebrate.js?v=3"></script>
   <script src="js/flashcards.js?v=34"></script>
-  <script src="js/app.js?v=119"></script>
+  <script src="js/app.js?v=120"></script>
   <script src="../shared/statistici.v1.js?v=13"></script>
   <script src="../shared/robotel.v2.js?v=23"></script>
   <script src="js/robotel-ajutor.js?v=13"></script>

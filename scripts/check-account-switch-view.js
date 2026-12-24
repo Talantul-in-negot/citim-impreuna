@@ -11,7 +11,7 @@ const el = new Proxy({}, { get: (target, key) => target[key] ??= { hidden: true,
 let signedIn = 'user-a';
 const context = {
   el, ReadingPath, readingProfile: { category_id: ReadingPath.categories[2].id }, categoryOwnerId: 'user-a',
-  passwordFormOwner: null, resetPasswordForm() {}, appVersionText: () => 'v',
+  passwordFormOwner: null, resetPasswordForm() {}, setRegisterMode() {}, appVersionText: () => 'v',
   Auth: { isLoggedIn: () => !!signedIn, getUserId: () => signedIn, currentUser: () => 'Utilizator' },
 };
 vm.createContext(context);

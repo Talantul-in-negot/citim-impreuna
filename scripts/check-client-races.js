@@ -64,7 +64,8 @@ async function checkRegister() {
     ReadingPath: { getCategory: () => ({}) },
     Auth: { signUp: async () => 'Nume', getUserId: () => 'owner' },
     Tracker: { saveCategory: async () => { categorySavingAtSave = context.categorySaving; if (failSave) throw new Error('offline'); return {}; } },
-    guardAgainstAccountSwitch() {}, applyReadingProfile() {}, hideAuthModal() {}, updateUserChip() {}, showWelcomeMessage() {},
+    guardAgainstAccountSwitch() {}, applyReadingProfile() {}, hideAuthModal() {}, updateUserChip() {}, showWelcomeMessage: (name, isNew) => log.push(`welcome:${isNew}`),
+    setRegisterMode: (on) => { log.push(`register:${on}`); context.el.registerFields.hidden = !on; },
     setAuthError() {}, hasReadingCategory: () => true,
     openCategoryModal: () => log.push('openCategoryModal'),
     syncSessionFromCloud: async () => { categorySavingAtSync = context.categorySaving; },
@@ -75,7 +76,14 @@ async function checkRegister() {
   vm.createContext(context);
   vm.runInContext(pick(app, /async function handleRegister\(\)[^]*?\n}/, 'handleRegister'), context);
 
+  // Prima apăsare pe „Creează cont” doar arată categoria; contul se creează la a doua.
+  context.el.registerFields.hidden = true;
   await vm.runInContext('handleRegister()', context);
+  assert.deepEqual(log, ['register:true'], 'The first press only opens the category fields');
+  assert.equal(categorySavingAtSave, null, 'The first press must not create the account');
+
+  await vm.runInContext('handleRegister()', context);
+  assert.ok(log.includes('welcome:true'), 'A new account gets the first-time welcome, not „Bine ai revenit”');
   assert.equal(categorySavingAtSave, true, 'The category must be saved while categorySaving is set');
   assert.equal(categorySavingAtSync, false, 'The own sync must run after categorySaving is released (it returns early otherwise)');
 
