@@ -1,11 +1,11 @@
-// Întrebări cu 3 variante de răspuns, deblocate la 100.000 de puncte.
+// Întrebări cu 3 variante de răspuns, deblocate la 50.000 de puncte.
 // Întrebările nu stau în cod (vezi load() mai jos). Greșelile se înregistrează în jurnalul comun (Statistici),
 // de unde le poate arăta și robotul; poziția se păstrează ca să continui de unde ai rămas.
 const Flashcards = (() => {
-  const MIN_POINTS = 100000;
+  const MIN_POINTS = 50000; // același prag ca în supabase/20261224_01_quiz_threshold.sql
 
   // Întrebările nu sunt în cod: stau într-un fișier privat din Supabase Storage, pe care îl
-  // primesc doar conturile cu cel puțin 100.000 de puncte. După prima descărcare rămân pe telefon (merg fără net).
+  // primesc doar conturile cu cel puțin 50.000 de puncte. După prima descărcare rămân pe telefon (merg fără net).
   const CARDS = [];
   const CONTENT_KEY = "citim:intrebari:continut";
   const cards = () => CARDS;
@@ -256,6 +256,7 @@ const Flashcards = (() => {
   function saveSession(o) { try { localStorage.setItem(keyFor(o.mode), JSON.stringify(o)); } catch { /* fără stocare: doar în sesiune */ } }
   function clearSession(mode) { try { localStorage.removeItem(keyFor(mode)); } catch { /* nimic */ } }
 
+  const RETRY_AFTER = 10;
   // Desenează pagina de întrebări în `host`. Totul textContent (fără HTML).
   function render(host, opts = {}) {
     if (!ready()) { // întâi se descarcă întrebările
@@ -266,7 +267,7 @@ const Flashcards = (() => {
         if (!box.isConnected) return;
         box.replaceChildren();
         if (ok) render(box, opts);
-        else box.appendChild(el("p", "fc-counter", "Întrebările se deschid de la 100.000 de puncte. Verifică internetul și încearcă din nou."));
+        else box.appendChild(el("p", "fc-counter", "Întrebările se deschid de la 50.000 de puncte. Verifică internetul și încearcă din nou."));
       });
       return;
     }
@@ -292,8 +293,16 @@ const Flashcards = (() => {
       if (session.mode === "all" && !session.again) {
         const at = accountPosition(session.order, tried);
         if (at !== null) session.i = at;
+        session.retry = dueMistake();
       }
       draw();
+    }
+    // După fiecare RETRY_AFTER întrebări noi revine o greșeală necorectată: cea mai veche, dar nu una din ultimele date.
+    function dueMistake() {
+      const recent = session.recent || [];
+      if (recent.length < RETRY_AFTER || session.i >= session.order.length) return null;
+      const c = mistakes().filter((x) => !recent.includes(x.id)).pop();
+      return c ? c.id : null;
     }
     // chrono marchează șirul nou; un șir „toate” salvat pe vremea amestecării se reia de la început
     function newAll() { return { mode: "all", chrono: 1, order: chronological(cards()).map((c) => c.id), i: 0, ok: 0 }; }
@@ -425,9 +434,10 @@ const Flashcards = (() => {
     function showMap() {
       const P = progress();
       const paint = () => {
-        const s = P.summary(cards(), P.load());
+        const s = P.summary(cards(), P.load()), wrong = mistakes().length;
         const nodes = [el("h3", "fc-hist-title", "Harta mea"),
-          bar(s.badge ? `Insigna: ${s.badge}` : "Toate întrebările", s.pct, `Știi ${s.known} din ${s.total} (${s.pct}%)`)];
+          bar(s.badge ? `Insigna: ${s.badge}` : "Toate întrebările", s.pct, `Corecte: ${s.known} din ${s.total} (${s.pct}%)`),
+          el("p", "fc-counter", `De repetat: ${wrong} · Fără răspuns: ${s.total - s.known - wrong}`)];
         if (s.next) nodes.push(el("p", "fc-counter", `Încă ${s.next.need} până la insigna „${s.next.name}”.`));
         if (party()) nodes.push(shelf(s.pct));
         s.stops.forEach((stop, index) => {
@@ -486,6 +496,7 @@ const Flashcards = (() => {
 
     // A câta întrebare rezolvată e, nu locul în listă: șirul sare peste cele cu răspuns, iar numărul ar sări și el.
     function showNumber() {
+      if (session.retry) { counter.textContent = "Mai încearcă o dată"; return; }
       const answered = session.mode === "all" && !session.again && answeredIds(tried);
       const n = answered ? session.order.filter((id) => answered.has(id)).length + 1 : session.i + 1;
       counter.textContent = `${session.mode === "mistakes" ? "De repetat · " : session.mode === "history" ? "Istoric greșeli · " : ""}Întrebarea ${n} din ${session.order.length}`;
@@ -493,7 +504,9 @@ const Flashcards = (() => {
 
     function draw() {
       if (session.i >= session.order.length) { finish(); return; }
-      const c = cards().find((x) => x.id === session.order[session.i]);
+      // corectată între timp (din „De repetat” sau pe alt telefon): nu mai revine
+      if (session.retry && !mistakes().some((x) => x.id === session.retry)) session.retry = null;
+      const c = cards().find((x) => x.id === (session.retry || session.order[session.i]));
       const art = themeFor(c);
       card.replaceChildren(drawing(art), questionText(c.question));
       feedback.textContent = "";
@@ -546,7 +559,11 @@ const Flashcards = (() => {
         feedback.appendChild(el("span", "fc-cheer", `${party().countText(w.n)} ${text ? `„${text}” (${party().countVerse(w.n).ref})` : ""}`));
         document.dispatchEvent(new CustomEvent("robotel:bucurie"));
       }
-      session.i++;                       // la reintrare continui cu întrebarea următoare
+      if (session.retry) { session.retry = null; session.recent = []; } // parcursul rămâne pe loc
+      else {
+        session.i++;                     // la reintrare continui cu întrebarea următoare
+        session.recent = [...(session.recent || []), c.id].slice(-RETRY_AFTER);
+      }
       if (session.i < session.order.length) saveSession(session); else clearSession(session.mode);
       next.style.visibility = "visible";
       drawExtra();                       // „De repetat (N)” se actualizează pe loc

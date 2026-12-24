@@ -29,7 +29,7 @@ for (const c of EXTRA) {
   for (const [n, x, y, sc] of c.scene) assert.ok(Art.shapes.includes(n) && [x, y, sc].every(Number.isFinite), `${c.id}: formă validă (${n})`);
   assert.ok(Art.svgFor(c.id, c.scene).length > 100, `${c.id}: desen generat`);
 }
-assert.ok(!F.isUnlocked(99999) && F.isUnlocked(100000), 'Pragul e 100.000 de puncte');
+assert.ok(!F.isUnlocked(49999) && F.isUnlocked(50000), 'Pragul e 50.000 de puncte');
 // Istoricul: din toate timpurile, doar se adaugă; grupat pe zile, cele noi primele.
 const [c1, c2] = F.CARDS;
 const t1 = new Date(2026, 11, 16, 10, 5).getTime(), t2 = new Date(2026, 11, 17, 9, 0).getTime(), t3 = new Date(2026, 11, 17, 18, 30).getTime();
@@ -106,6 +106,20 @@ assert.match(ordered[ordered.length - 1].ref, /^2 Samuel 2[34]/, "șirul se term
     assert.strictEqual(s.number(), `Întrebarea 65 din ${last}`, 'fără sărite, numărul e și locul');
   }
   assert.strictEqual(start(range(1, 62, [4, 10]), [63], 0).viaMap(), 10, 'și la întoarcerea din hartă sare peste cele cu răspuns');
+  // Greșelile revin: câte una după 10 întrebări noi, cea mai veche, fără să mute parcursul.
+  const r = start(range(1, 3), [2, 3], 0); done = [order[0]];
+  for (let n = 4; n < 13; n++) assert.strictEqual(r.go(), n + 1);
+  assert.strictEqual(r.go(), 3, 'după 10 noi revine o greșeală');
+  assert.strictEqual(r.number(), 'Mai încearcă o dată');
+  assert.strictEqual(r.go(), 14, 'apoi parcursul continuă de unde a rămas');
+  assert.strictEqual(r.number(), `Întrebarea 14 din ${last}`);
+  for (let n = 14; n < 23; n++) assert.strictEqual(r.go(), n + 1);
+  assert.strictEqual(r.go(), 2, 'următoarea greșeală, după încă 10');
+  const fresh = start(range(1, 3), [], 0);
+  for (let n = 4; n < 13; n++) fresh.go();
+  assert.strictEqual(fresh.go(false), 14, 'o greșeală de acum nu revine imediat');
+  for (let n = 14; n < 23; n++) assert.strictEqual(fresh.go(), n + 1);
+  assert.strictEqual(fresh.go(), 13, 'revine după alte 10');
   const noSpace = start([1], [], 0, true);
   assert.deepStrictEqual([noSpace.at(), noSpace.go(), noSpace.go()], [2, 3, 4], 'cu memoria plină nu rămâne pe loc');
   assert.match(String(start(range(1, last, [4]), [], 0).go()), /^Ai terminat!/, 'după ultima rămasă se termină');

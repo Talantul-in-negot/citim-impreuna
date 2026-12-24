@@ -13,7 +13,7 @@ async function main() {
     Auth: { getUserId: () => owner },
     localStorage: { getItem: key => storage.get(key) ?? null },
     el: { score: {}, scoreChip: {}, cardsBtn: {} },
-    Flashcards: { isUnlocked: points => points >= 100000, devUnlock: () => false, load: () => Promise.resolve(false) },
+    Flashcards: { isUnlocked: points => points >= 50000, devUnlock: () => false, load: () => Promise.resolve(false) },
     saves: 0, save: () => context.saves++,
     categorySaving: false, sessionSyncPromise: null, sessionSyncOwner: null,
     progressLoading: false, progressWaitOver: false, PROGRESS_WAIT_MS: 5000, updateCheckButton: () => {},
@@ -67,12 +67,12 @@ async function main() {
   context.renderScore();
   assert.equal(context.el.score.textContent, '–');
 
-  // Butonul de întrebări: doar pentru contul care își vede propriul scor și are 100.000 de puncte.
+  // Butonul de întrebări: doar pentru contul care își vede propriul scor și are 50.000 de puncte.
   owner = 'new-account'; context.userName = 'Test'; storage.set('ci_user', owner);
-  context.score = 99999; context.renderScore();
-  assert.equal(context.el.cardsBtn.hidden, true, 'Sub 100.000 de puncte butonul de întrebări rămâne ascuns');
-  context.score = 100000; context.renderScore();
-  assert.equal(context.el.cardsBtn.hidden, false, 'La 100.000 de puncte butonul de întrebări apare');
+  context.score = 49999; context.renderScore();
+  assert.equal(context.el.cardsBtn.hidden, true, 'Sub 50.000 de puncte butonul de întrebări rămâne ascuns');
+  context.score = 50000; context.renderScore();
+  assert.equal(context.el.cardsBtn.hidden, false, 'La 50.000 de puncte butonul de întrebări apare');
   owner = 'another-account'; context.renderScore();
   assert.equal(context.el.cardsBtn.hidden, true, 'Scorul altui cont nu deblochează butonul');
   console.log('Account scores: category gate, account switches, offline cache and stale requests passed.');

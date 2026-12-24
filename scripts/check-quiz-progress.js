@@ -98,7 +98,7 @@ async function main() {
   console.log('Harta întrebărilor: opriri și reguli de acces, ok');
 }
 
-// Fișierul privat cu întrebări: îl citesc doar conturile cu 100.000 de puncte.
+// Fișierul privat cu întrebări: îl citesc doar conturile de la pragul din aplicație (MIN_POINTS).
 async function privateFile() {
   const db = new PGlite();
   try {
@@ -113,19 +113,18 @@ async function privateFile() {
       create policy scores_select_own on public.scores for select to authenticated using (user_id = auth.uid());
       grant select on public.scores to authenticated;
       insert into auth.users values ('${ANA}'), ('${BOB}');
-      insert into public.scores values ('${ANA}', 100000), ('${BOB}', 99999);`);
-    const migration = fs.readFileSync(path.join(__dirname, '..', 'supabase', '20261220_01_quiz_private.sql'), 'utf8');
-    await db.exec(migration);
-    await db.exec(migration);
+      insert into public.scores values ('${ANA}', ${F.MIN_POINTS}), ('${BOB}', ${F.MIN_POINTS - 1});`);
+    for (const file of ['20261220_01_quiz_private.sql', '20261224_01_quiz_threshold.sql', '20261224_01_quiz_threshold.sql'])
+      await db.exec(fs.readFileSync(path.join(__dirname, '..', 'supabase', file), 'utf8'));
     await db.exec(`insert into storage.objects values ('quiz-private', 'intrebari.json')`);
     const seen = async (role, uid) => {
       await db.exec(`set role ${role}; select set_config('request.jwt.claim.sub', '${uid}', false)`);
       try { return (await db.query('select name from storage.objects')).rows.length; } finally { await db.exec('reset role'); }
     };
-    assert.equal(await seen('authenticated', ANA), 1, 'la 100.000 de puncte fișierul se citește');
-    assert.equal(await seen('authenticated', BOB), 0, 'cu 99.999 de puncte nu se vede');
+    assert.equal(await seen('authenticated', ANA), 1, 'la pragul din aplicație fișierul se citește');
+    assert.equal(await seen('authenticated', BOB), 0, 'cu un punct mai puțin nu se vede');
     assert.equal(await seen('anon', ''), 0, 'fără cont nu se vede');
-    console.log('Întrebările private: numai de la 100.000 de puncte, ok');
+    console.log('Întrebările private: numai de la ' + F.MIN_POINTS + ' puncte, ok');
   } finally { await db.close(); }
 }
 

@@ -545,7 +545,7 @@ function renderScore() {
   const loggedIn = !!userName;
   const ownsScore = loggedIn && Auth.getUserId() === localStorage.getItem(STORAGE_USER);
   el.score.textContent = ownsScore ? score : "–";
-  // Întrebările cu variante se deblochează la 100.000 de puncte.
+  // Întrebările cu variante se deblochează la 50.000 de puncte.
   el.cardsBtn.hidden = !((ownsScore || Flashcards.devUnlock()) && Flashcards.isUnlocked(score));
   if (!el.cardsBtn.hidden) Flashcards.load();   // ca robotul să aibă greșelile și fără pagina de întrebări
   el.scoreChip.title = loggedIn
@@ -1941,7 +1941,7 @@ function renderStatsFromScores(wrap, scores) {
   wrap.appendChild(board);
 }
 
-// Pagina de întrebări; butonul apare doar de la 100.000 de puncte.
+// Pagina de întrebări; butonul apare doar de la 50.000 de puncte.
 function renderCards(opts) {
   if (!Flashcards.isUnlocked(score)) return;
   readingScreen = false;
