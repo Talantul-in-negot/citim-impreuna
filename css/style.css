@@ -1680,3 +1680,9 @@ body:has(.fc-party, .milestone-overlay, .sc-overlay, .sd-overlay) .mascot { z-in
 .helper-pop form { align-items: center; }
 .helper-pop form input { min-height: 0; height: 40px; padding: 0 14px; font-size: 16px; box-sizing: border-box; }
 .helper-pop form .btn { height: 40px; margin: 0; padding: 0 16px; font-size: 0.95rem; }
+
+/* „Primii pași”, deasupra versetelor din primele trei capitole. */
+.first-steps { margin-bottom: 14px; padding: 12px 16px; border-left: 5px solid var(--gold); border-radius: 12px; background: #fffdf6; color: var(--ink); font-family: system-ui, sans-serif; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1); }
+.first-steps strong { color: var(--accent-dark); }
+.first-steps p { margin: 2px 0 0; font-size: 0.95rem; }
+.cheer .first-steps { margin: 12px 0 0; }

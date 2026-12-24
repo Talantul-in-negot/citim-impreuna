@@ -1038,6 +1038,9 @@ function renderPage() {
     }
   }
 
+  const firstChapter = firstStepsChapter();
+  if (firstChapter) el.container.prepend(buildFirstSteps(firstChapter));
+
   updateSceneBackground(pageVerses);
 }
 
@@ -1169,10 +1172,49 @@ function pageCelebration(pagePoints) {
   return { icon: "star", puncte: pagePoints > 0 ? pagePoints : 0, text: "Pagină completată!" };
 }
 
+// „Primii pași”: cine e la primele trei capitole vede cât are de citit azi.
+// 0 = nu se arată: a trecut deja de ele (acum sau într-un parcurs anterior)
+// ori locul lui nu a venit încă de pe server.
+const FIRST_CHAPTERS = 3;
+function firstStepsChapter() {
+  if (cycle !== 0 || waitingForProgress()) return 0;
+  const early = (index) => Number(/^1 Samuel (\d+)$/.exec(chapterOfPage(index))?.[1]) || Infinity;
+  if ([...solvedThisCycle].some((index) => PAGES[index] && early(index) > FIRST_CHAPTERS)) return 0;
+  return early(page) <= FIRST_CHAPTERS ? early(page) : 0;
+}
+
+// Ultima zi de citire (03:00–03:00) în care contul a terminat o pagină pe acest dispozitiv.
+const pageDayKey = () => `citim-pagina-zilei:${Auth.getUserId()}`;
+function pageDoneToday() {
+  return localStorage.getItem(pageDayKey()) === String(readingDayNumber(Date.now()));
+}
+
+function buildFirstSteps(chapter) {
+  const box = document.createElement("section");
+  box.className = "first-steps";
+  const title = document.createElement("strong");
+  title.textContent = `Capitolul ${chapter} din ${FIRST_CHAPTERS}`;
+  const text = document.createElement("p");
+  text.textContent = pageDoneToday()
+    ? "Pagina de azi e gata. Poți continua cât vrei."
+    : "Azi citește o pagină. Durează câteva minute.";
+  box.append(title, text);
+  return box;
+}
+
 function celebrate(bonus, pagePoints = 0) {
   const msg = CHEERS[Math.floor(Math.random() * CHEERS.length)];
   const bonusText = bonus > 0 ? ` (+${bonus} bonus fără greșeli!)` : "";
   el.cheer.innerHTML = `<div class="big">🎉 ${msg}</div><div class="points">Pagină completată${bonusText}</div>`;
+  const firstToday = !pageDoneToday();
+  storeLocal(pageDayKey(), String(readingDayNumber(Date.now())));
+  if (firstToday && firstStepsChapter()) {
+    el.container.querySelector(".first-steps")?.remove();
+    const done = document.createElement("p");
+    done.className = "first-steps";
+    done.textContent = `${userName}, pagina de azi e gata! Poți continua sau te poți opri aici. Ne vedem mâine!`;
+    el.cheer.appendChild(done);
+  }
   el.cheer.hidden = false;
   el.checkBtn.hidden = true;
   // robotul se bucură; sărbătoarea de pe pagină se retrage în fața scenelor de 1000 de puncte și de streak
@@ -1395,14 +1437,21 @@ function landFlameInCard(overlay) {
   hero.style.setProperty("--to-s", String(to.width / w));
 }
 
+// „1 Samuel 17”, sau "" dacă nu a citit încă nimic ori locul nu a venit de pe server.
+function resumeChapter() {
+  if (!PAGES[page] || waitingForProgress() || (cycle === 0 && !solvedThisCycle.size && !correctThisCycle.size)) return "";
+  return nextUnsolvedPageAfter(page) < 0 ? "" : chapterOfPage(page);
+}
+
 function showWelcomeMessage(name, isNew = false) {
+  const place = isNew ? "" : resumeChapter();
   const overlay = document.createElement("div");
   overlay.className = "welcome-overlay";
   overlay.innerHTML = `
     <section class="welcome-modal" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
       <div class="welcome-body">
         <h2 id="welcome-title">Bine ai ${isNew ? "venit" : "revenit"}, ${escapeHtml(name)}!</h2>
-        <p>${isNew ? "Alege cuvântul care lipsește." : "Domnul să te binecuvânteze!"}</p>
+        <p>${isNew ? "Alege cuvântul care lipsește." : `${place ? `<b>Ai rămas la ${escapeHtml(place)}.</b><br>` : ""}Domnul să te binecuvânteze!`}</p>
         <button class="btn primary" type="button">${isNew ? "Începe" : "Continuă"}</button>
       </div>
     </section>`;
