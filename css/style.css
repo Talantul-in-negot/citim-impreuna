@@ -1673,3 +1673,10 @@ body:has(.fc-party, .milestone-overlay, .sc-overlay, .sd-overlay) .mascot { z-in
 
 /* Butonul de verificare cât se încarcă progresul din cont. */
 #check-btn:disabled { opacity: .6; cursor: progress; }
+
+/* Robotelul: caseta și butoanele lui mici, nu cât butoanele mari ale paginii.
+   16px în casetă: sub atât, iPhone mărește singur pagina la atingere. */
+.helper-pop .btn { padding: 8px 14px; font-size: 0.9rem; }
+.helper-pop form { align-items: center; }
+.helper-pop form input { min-height: 0; height: 40px; padding: 0 14px; font-size: 16px; box-sizing: border-box; }
+.helper-pop form .btn { height: 40px; margin: 0; padding: 0 16px; font-size: 0.95rem; }
