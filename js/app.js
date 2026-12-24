@@ -243,9 +243,35 @@ function resetLocalProgressForAccountSwitch() {
 // și ar păstra progresul lui A atribuit lui B.
 let localStateOwner = localStorage.getItem(STORAGE_USER);
 
+// Jurnalul de răspunsuri (shared/statistici.v1.js) are o singură cheie pe aplicație,
+// fără cont: robotelul i-ar arăta unui copil greșelile altuia de pe același telefon.
+// La schimbarea contului, lista celui vechi se pune deoparte și revine a celui nou.
+// Nu punem contul în cheia „stat:”: ecranul comun arată toate cheile cu acest prefix.
+const STORAGE_STATS_OWNER = "ci_stats_owner";
+const STATS_KEYS = ["stat:citim-impreuna", "stat:citim-intrebari"];
+
+function switchLocalStats(currentId) {
+  // Proprietarul se citește din stocare, nu din memoria tabului: dacă alt tab a
+  // făcut deja schimbul, aici nu se mai face o dată. Prima dată: ultimul cont conectat.
+  const owner = localStorage.getItem(STORAGE_STATS_OWNER) || localStorage.getItem(STORAGE_USER);
+  if (owner && owner !== currentId) {
+    for (const key of STATS_KEYS) {
+      const previous = localStorage.getItem(key);
+      const own = localStorage.getItem(`ci_${key}:${currentId}`);
+      // Întâi se eliberează locul, ca schimbul să meargă și cu stocarea aproape plină.
+      localStorage.removeItem(key);
+      localStorage.removeItem(`ci_${key}:${currentId}`);
+      if (previous !== null) storeLocal(`ci_${key}:${owner}`, previous);
+      if (own !== null) storeLocal(key, own);
+    }
+  }
+  storeLocal(STORAGE_STATS_OWNER, currentId);
+}
+
 function guardAgainstAccountSwitch() {
   const currentId = typeof Auth !== "undefined" && Auth.getUserId ? Auth.getUserId() : null;
   if (!currentId) return;
+  switchLocalStats(currentId);
   if (localStateOwner && localStateOwner !== currentId) {
     resetLocalProgressForAccountSwitch();
   }
