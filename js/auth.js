@@ -45,10 +45,12 @@ const Auth = (() => {
     return Promise.race([promise, deadline]).finally(() => clearTimeout(timer));
   }
 
+  const STORAGE_KEY = 'ci_auth';
+
   function client() {
     if (!_client && typeof supabase !== 'undefined') {
       _client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        auth: { persistSession: true, storageKey: 'ci_auth' },
+        auth: { persistSession: true, storageKey: STORAGE_KEY },
         global: { fetch: timedFetch },
       });
     }
@@ -165,13 +167,14 @@ const Auth = (() => {
   async function signOut() {
     const c = client();
     if (c) {
-      // Fără rețea, revocarea globală eșuează, iar SDK-ul păstrează sesiunea
-      // salvată: la reîncărcare utilizatorul ar apărea din nou conectat.
-      // Închidem atunci măcar sesiunea acestui dispozitiv.
+      // Contul este comun cu Scripture Practice: închidem numai sesiunea de
+      // aici. Fără `scope`, serverul ar închide sesiunile de peste tot.
       let failed = false;
-      try { failed = !!(await c.auth.signOut()).error; } catch { failed = true; }
+      try { failed = !!(await c.auth.signOut({ scope: 'local' })).error; } catch { failed = true; }
+      // Fără rețea, SDK-ul întoarce eroare și păstrează sesiunea salvată: la
+      // reîncărcare utilizatorul ar apărea din nou conectat. O ștergem noi.
       if (failed) {
-        try { await c.auth.signOut({ scope: 'local' }); } catch { /* sesiune deja curățată */ }
+        try { localStorage.removeItem(STORAGE_KEY); } catch { /* stocare blocată: nu era nimic salvat */ }
       }
     }
     _session = null;

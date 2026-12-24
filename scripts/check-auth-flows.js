@@ -23,6 +23,34 @@ function load(overrides = {}) {
   return {api:context.api,calls,session,auth,change:value => callback('SIGNED_IN', value)};
 }
 
+/** Auth.js cu biblioteca Supabase din aplicație, o sesiune salvată și o rețea simulată. */
+async function loadRealLibrary(offline) {
+  const part = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const expires = Math.floor(Date.now() / 1000) + 3600;
+  const token = [part({alg:'HS256',typ:'JWT'}), part({sub:'u1',exp:expires}), 'c2ln'].join('.');
+  const saved = new Map([['ci_auth', JSON.stringify({access_token:token,refresh_token:'r',token_type:'bearer',
+    expires_in:3600,expires_at:expires,user:{id:'u1',email:'test@citim.app',user_metadata:{}}})]]);
+  const requests = [];
+  const context = vm.createContext({
+    console:{log() {}, warn() {}, error() {}}, setTimeout, clearTimeout, setInterval:() => 0, clearInterval() {},
+    URL, URLSearchParams, Headers, Request, Response, AbortController, AbortSignal, TextEncoder, TextDecoder, atob, btoa,
+    localStorage:{getItem:k => saved.get(k) ?? null,setItem:(k, v) => void saved.set(k, v),removeItem:k => void saved.delete(k)},
+    document:{visibilityState:'visible',addEventListener() {},removeEventListener() {}},
+    location:{href:'https://example.test/'}, navigator:{}, addEventListener() {}, removeEventListener() {},
+    fetch:async url => {
+      requests.push(String(url));
+      if (offline) throw new TypeError('Failed to fetch');
+      return new Response(null, {status:204});
+    },
+    SUPABASE_URL:'https://example.supabase.co', SUPABASE_ANON_KEY:'anon',
+  });
+  context.window = context.self = context.globalThis = context;
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/vendor/supabase.min.js'), 'utf8'), context);
+  vm.runInContext(source + '\nthis.api = Auth;', context);
+  await context.api.init(() => {});
+  return {api:context.api, saved, requests};
+}
+
 async function main() {
   const test = load();
   await test.api.init(() => {});
@@ -72,26 +100,24 @@ async function main() {
   }
   const duplicate = load({signUp:async () => ({data:{},error:{message:'User already registered'}})});
   await assert.rejects(() => duplicate.api.signUp('Test','example-password','grades_2_3'), /deja folosit/);
-  // Fără rețea, signOut global întoarce eroare și SDK-ul păstrează sesiunea:
-  // trebuie închisă măcar local, ca la reîncărcare să nu reapară conectat.
-  const offline = load();
-  const scopes = [];
-  offline.auth.signOut = async args => {
-    scopes.push(args?.scope || 'global');
-    return args?.scope === 'local' ? {error:null} : {error:{message:'Failed to fetch'}};
-  };
-  await offline.api.init(() => {});
-  offline.change(offline.session);
-  assert.equal(offline.api.isLoggedIn(), true);
-  await offline.api.signOut();
-  assert.deepEqual(scopes, ['global', 'local'], 'Offline logout falls back to clearing the local session');
-  assert.equal(offline.api.getUserId(), null);
+  // Contul e comun cu Scripture Practice: ieșirea închide numai sesiunea de aici.
   const online = load();
-  const onlineScopes = [];
-  online.auth.signOut = async args => { onlineScopes.push(args?.scope || 'global'); return {error:null}; };
+  const scopes = [];
+  online.auth.signOut = async args => { scopes.push(args?.scope || 'global'); return {error:null}; };
   await online.api.init(() => {});
   await online.api.signOut();
-  assert.deepEqual(onlineScopes, ['global'], 'A successful logout needs no local fallback');
+  assert.deepEqual(scopes, ['local'], 'Logout must not revoke the sessions of the other app');
+
+  // Cu biblioteca reală: fără rețea ea întoarce eroare și păstrează sesiunea,
+  // deci sesiunea salvată trebuie ștearsă de noi. Cu rețea o șterge ea.
+  for (const offline of [false, true]) {
+    const real = await loadRealLibrary(offline);
+    assert.equal(real.api.getUserId(), 'u1', 'The saved session is restored first');
+    await real.api.signOut();
+    assert.equal(real.api.getUserId(), null);
+    assert.equal(real.saved.has('ci_auth'), false, `Saved session must be gone (${offline ? 'offline' : 'online'})`);
+    assert.ok(real.requests.every(url => !url.includes('scope=global')), 'No global revocation');
+  }
   console.log('Auth flows: signup validation, category metadata, logout, manual accounts, legacy login and network errors passed.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
