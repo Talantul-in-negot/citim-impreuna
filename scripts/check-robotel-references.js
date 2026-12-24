@@ -29,4 +29,7 @@ for (const [q, nume] of [['Ioan 3:16', 'Ioan 3:16'], ['Unde găsesc Psalmul 23?'
   assert.match(spune(q), /1 Samuel, 2 Samuel, .*Galateni/);
 }
 for (const q of ['iubire', 'Ioan', 'cum primesc 10 puncte?', 'streak de 7 zile', 'am 3 greșeli']) assert.equal(spune(q), 'altceva', q);
+// „Întreabă AI-ul” nu apare la întrebările despre Biblie: la probă a completat versete și a inventat întâmplări.
+for (const q of ['Ioan 3:16', 'cine a fost regele saul?', 'De ce a mințit David la Nob?', 'cine e tatăl lui ionatan', 'calul lui Goliat', 'Este adevărat că Dumnezeu există?', 'completează Domnul este Păstorul meu', 'cine a fost Moise', 'unde e Betleem', 'ce este păcatul']) assert.equal(cfg.faraAI(q), true, q);
+for (const q of ['De ce zboară avioanele?', 'Care e capitala Franței?', 'cât trăiește o broască țestoasă', 'ce mănâncă ursul panda', 'cum se formează ploaia']) assert.equal(cfg.faraAI(q), false, q);
 console.log('Referințele robotelului: OK');

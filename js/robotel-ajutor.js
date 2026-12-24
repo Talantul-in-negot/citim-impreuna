@@ -111,6 +111,20 @@
       vs == null ? null : h('button', { type: 'button', class: 'btn sec', onclick: () => R.ask(`${carte.nume} ${ch}`) }, 'Citește tot capitolul'))] };
   }
 
+  // La întrebările despre Biblie robotul nu oferă AI-ul: la probă a completat versete și a inventat întâmplări.
+  // Se recunosc după referință, după cuvintele de mai jos sau după un nume propriu din versetele aplicației.
+  const BIBLIC = /\b(bibli\w*|verset\w*|scriptur\w*|evanghel\w*|testament\w*|epistol\w*|capitol\w*|psalm\w*|dumnezeu\w*|domnul\w*|doamne\w*|isus|iisus|hristos\w*|cristos\w*|mesia|duhul\w*|inger\w*|diavol\w*|satan\w*|draci?\w*|pacat\w*|mantui\w*|credint\w*|rugaciun\w*|rog|biseric\w*|proroc\w*|profet\w*|apostol\w*|preot\w*|rai|raiul\w*|iad|iadul\w*|inviere\w*|inviat\w*|botez\w*|cruce\w*|sfant\w*|sfint\w*|moise|avraam|noe|adam|eva|iosif|maria|solomon|samson|cuvant\w* lips\w*|completeaza\w*)\b/;
+  let NUME = null;
+  function despreBiblie(q) {
+    const n = Robotel.norm(q);
+    if (BIBLIC.test(n) || referinta(q)) return true;
+    if (!NUME) { // cuvintele cu literă mare din interiorul propozițiilor (după literă mică sau virgulă)
+      NUME = new Set();
+      for (const v of versete()) for (const m of v.text.matchAll(/[\p{Ll},] (\p{Lu}\p{L}{2,})/gu)) NUME.add(Robotel.norm(m[1]));
+    }
+    return n.split(' ').some(w => NUME.has(w) || (w.length > 5 && NUME.has(w.replace(/(ului|ul|ei|lui)$/, ''))));
+  }
+
   // „Ce întrebări am greșit?”: doar întrebările cu 3 variante la care ai greșit și nu le-ai corectat încă
   // (jurnalul vine din Flashcards/Statistici). Apare doar dacă pagina de întrebări e deblocată.
   function intrebariGresite(q, R) {
@@ -138,6 +152,7 @@
     nota: 'Caut în versete (așa cum sunt în Biblie) și în regulile aplicației.',
     cunostinte: versete,
     raspunde: (q, R) => intrebariGresite(q, R) || dupaReferinta(q, R) || R.implicit(q),
+    faraAI: despreBiblie,
     pot: 'îți spun cum merge aplicația și caut în versete',
     progres: 'Cu un cont (butonul 👤) îți regăsești rezultatul pe orice dispozitiv: intri cu același nume și aceeași parolă.',
     exerseaza: () => null, // secțiunile din statistici sunt capitole deja citite
@@ -155,6 +170,7 @@
   const salut = n => Robotel.titlu(n ? 'Salut ' + n + '!' : null);
   window.RobotelNume = salut;
   window.RobotelReferinta = referinta; // pentru teste
+  window.RobotelBiblic = despreBiblie; // pentru teste
   try { salut(typeof Auth !== 'undefined' ? Auth.currentUser() : null); } catch (e) { /* sesiunea se încarcă: app.js îl apelează după */ }
 
   // cât e deschisă o fereastră a aplicației (cont, streak, categorie), robotelul se ascunde, ca să nu acopere butoanele
