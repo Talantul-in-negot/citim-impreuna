@@ -1073,6 +1073,26 @@ function updateCheckButton() {
     : progressLoading ? "Se încarcă progresul tău…" : "Reîncearcă încărcarea progresului";
 }
 
+// Ce se vede la reluarea unei greșeli: versetul cu locul liber, în cel mult 160
+// de caractere (limita jurnalului comun), deci în jurul cuvântului lipsă.
+function mistakeQuestion(select) {
+  let before = "";
+  let after = "";
+  let found = false;
+  for (const node of select.parentNode.childNodes) {
+    if (node === select) { found = true; continue; }
+    const text = node.nodeName === "SELECT" ? "…" : node.textContent;
+    if (found) after += text; else before += text;
+  }
+  const head = `${select.dataset.ref}: `;
+  const room = 150 - head.length;
+  const right = Math.min(after.length, Math.max(Math.floor(room / 2), room - before.length));
+  const left = Math.min(before.length, room - right);
+  const cutBefore = left < before.length ? `…${before.slice(-left).replace(/^\S*\s/, "")}` : before;
+  const cutAfter = right < after.length ? `${after.slice(0, right).replace(/\s\S*$/, "")}…` : after;
+  return `${head}${cutBefore}______${cutAfter}`;
+}
+
 function checkAnswers() {
   if (!hasReadingCategory() || categorySaving) return;
   if (waitingForProgress()) {
@@ -1091,7 +1111,7 @@ function checkAnswers() {
   for (const s of selects) {
     const chapter = chapterMetaForRef(s.dataset.ref);
     // statistici locale (shared/statistici.v1.js): secțiunea = capitolul, întrebarea = cuvântul lipsă din verset
-    if (window.Statistici) Statistici.log("citim-impreuna", { e: "Citim împreună", s: s.dataset.ref.replace(/:\d+.*$/, ""), ok: s.value === s.dataset.answer, q: s.dataset.ref + ": cuvântul lipsă", c: s.dataset.answer, a: s.value });
+    if (window.Statistici) Statistici.log("citim-impreuna", { e: "Citim împreună", s: s.dataset.ref.replace(/:\d+.*$/, ""), ok: s.value === s.dataset.answer, q: mistakeQuestion(s), c: s.dataset.answer, a: s.value, v: { o: [...s.options].map((o) => o.value).filter(Boolean) } });
     Tracker.log({
       user_name: userName || "necunoscut",
       verse_ref: s.dataset.ref,
