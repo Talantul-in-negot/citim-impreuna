@@ -62,6 +62,22 @@ async function main() {
   context.Tracker.fetchReadingPosition = async () => { throw new Error('offline'); };
   await context.syncSessionFromCloud();
 
+  // Poziția cerută odată cu profilul se folosește o singură dată: la reîncercare se
+  // cere alta, altfel o singură cădere a rețelei ar strica toate încercările.
+  const used = [];
+  const { syncProgressFromCloud, loadReadingProfile: noProfile, setTimeout: noTimer } = context;
+  Object.assign(context, {
+    el: { ...context.el, categoryModal: {} }, hideAuthModal: () => {},
+    loadReadingProfile: async () => true,
+    setTimeout: (fn, ms) => { if (ms !== 5000) setImmediate(fn); return 0; },
+    syncProgressFromCloud: async (early) => { used.push(early); context.progressSynced = used.length === 2; },
+  });
+  await context.syncSessionFromCloud();
+  assert.equal(used.length, 2);
+  assert(used[0]?.position, 'The first attempt uses the early position');
+  assert.equal(used[1], null, 'A retry must ask for a new position');
+  Object.assign(context, { syncProgressFromCloud, loadReadingProfile: noProfile, setTimeout: noTimer });
+
   // Punctajul reține câte trimiteri erau acceptate la cerere, nu la răspuns.
   const readAt = () => vm.runInContext('scoreReadAt', context);
   assert.equal(readAt(), 0);

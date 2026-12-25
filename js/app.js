@@ -914,6 +914,7 @@ function buildVerseCard(v) {
     select.className = "blank";
     select.dataset.answer = blank.answer;
     select.dataset.ref = v.ref;
+    select.setAttribute("aria-label", `Cuvântul lipsă din ${v.ref}`);
 
     const placeholder = document.createElement("option");
     placeholder.value = "";

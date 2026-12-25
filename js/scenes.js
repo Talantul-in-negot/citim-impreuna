@@ -1111,6 +1111,7 @@ const SceneEngine = (() => {
   // Desenul ocupa mult procesorul: pe telefon cel mult 30 de cadre pe secunda, iar
   // dupa 20 s fara nicio atingere sta pe loc pana la urmatoarea (ca robotul).
   const IDLE_MS = 20000;
+  const PAUSE_MS = 250; // peste atat, intre doua cadre a fost o pauza
   const minGap = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 30 : 0;
   let running = false, awakeUntil = 0, last = 0, blank = false;
 
@@ -1121,20 +1122,20 @@ const SceneEngine = (() => {
     canvas.width = w * dpr; canvas.height = h * dpr;
     blank = true; // canvasul s-a golit: cadrul urmator nu se sare
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (cur) cur.state = cur.scene.init(w, h);
-    if (prev) prev.state = prev.scene.init(w, h);
+    // starea scenelor tine de fractiuni din ecran, deci ramane buna la orice marime
     redraw();
   }
 
   function drawScene(entry, now, alpha, offsetX) {
+    const age = Math.max(0, now - entry.start);
     ctx.save(); ctx.globalAlpha = alpha;
     if (offsetX) ctx.translate(offsetX, 0);
     if (mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); }
     try {
       activeBackdrop = backdropFor(entry.scene.id);
-      entry.scene.draw(ctx, w, h, now - entry.start, entry.state);
-      drawRefinedDetails(ctx, w, h, now - entry.start, entry.scene.id);
-      sceneAtmosphere(ctx, w, h, now - entry.start);
+      entry.scene.draw(ctx, w, h, age, entry.state);
+      drawRefinedDetails(ctx, w, h, age, entry.scene.id);
+      sceneAtmosphere(ctx, w, h, age);
     } catch(e) {}
     activeBackdrop = null;
     ctx.restore();
@@ -1144,7 +1145,7 @@ const SceneEngine = (() => {
     if (!canvas || !cur) return;
     ctx.clearRect(0, 0, w, h);
     if (prev && now - fadeStart < FADE_MS) {
-      const p = ease((now - fadeStart) / FADE_MS);
+      const p = ease(Math.max(0, now - fadeStart) / FADE_MS);
       drawScene(prev, now, 1 - p * .7, -slideDir * w * .35 * p);
       drawScene(cur,  now, p,           slideDir * w * (1 - p) * .35);
     } else {
@@ -1158,22 +1159,25 @@ const SceneEngine = (() => {
     const gap = now - last;
     if (gap < minGap && !blank) return;
     blank = false;
-    frameStep = Math.min(Math.max(gap, 0) * 60 / 1000, 4);
+    if (gap > PAUSE_MS) skipPause(gap, now);
+    frameStep = gap > PAUSE_MS ? 1 : Math.max(gap, 0) * 60 / 1000;
     last = now;
     frame(now);
   }
 
+  // Dupa o pauza (scena oprita sau aplicatia ascunsa) scena continua de unde a ramas.
+  // O scena schimbata intre timp porneste de la inceput, nu din viitor.
+  function skipPause(gap, now) {
+    const later = (start) => Math.min(now, start + gap);
+    if (cur) cur.start = later(cur.start);
+    if (prev) prev.start = later(prev.start);
+    fadeStart = later(fadeStart);
+  }
+
   function wake() {
     if (!canvas || reducedMotion()) return;
-    const now = performance.now();
-    awakeUntil = now + IDLE_MS;
+    awakeUntil = performance.now() + IDLE_MS;
     if (running) return;
-    // scena continua de unde s-a oprit, fara salt
-    const paused = last ? now - last : 0;
-    if (cur) cur.start += paused;
-    if (prev) prev.start += paused;
-    fadeStart += paused;
-    last = now;
     running = true;
     requestAnimationFrame(tick);
   }
@@ -1187,6 +1191,7 @@ const SceneEngine = (() => {
     ['pointermove', 'pointerdown', 'touchstart', 'touchmove', 'scroll', 'keydown'].forEach((name) =>
       window.addEventListener(name, wake, { passive: true, capture: true }));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change', redraw);
     resize();
     return true;
   }
@@ -1206,6 +1211,7 @@ const SceneEngine = (() => {
   // Scena fixa se deseneaza din nou; cea animata porneste, daca statea pe loc.
   function redraw() {
     if (!reducedMotion()) { wake(); return; }
+    frameStep = 0;
     if (cur) { prev = null; frame(cur.start + STATIC_AT_MS); }
   }
 
