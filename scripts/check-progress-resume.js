@@ -166,6 +166,22 @@ async function checkCloudReconciliation() {
   assert.equal(context.page, before.page);
   assert.equal(context.correctThisCycle, before.correct);
   assert.equal(context.scoreReads, 1, 'Newly sent answers require a fresh score');
+
+  // Poziția cerută odată cu profilul se folosește; dacă între timp s-a răspuns
+  // sau a plecat ceva, se cere alta.
+  context.syncScoreFromServer = async () => {};
+  let asked = 0;
+  const fresh = { cycle: 4, next_ref: verses[5].ref, events: answered([0, 1, 2, 3, 4], 4) };
+  context.Tracker.fetchReadingPosition = async () => { asked += 1; return fresh; };
+  const syncWith = async (change) => {
+    asked = 0; context.progressSynced = false;
+    await context.syncProgressFromCloud({ answers: context.answersGiven, sends: context.sends, position: Promise.resolve(fresh), ...change });
+    assert.equal(context.progressSynced, true);
+    return asked;
+  };
+  assert.equal(await syncWith({}), 0, 'The early position saves a request');
+  assert.equal(await syncWith({ answers: context.answersGiven - 1 }), 1, 'An answer makes the early position outdated');
+  assert.equal(await syncWith({ sends: context.sends - 1 }), 1, 'A send makes the early position outdated');
   console.log('Progress resume: gaps, premature completion, server cycles and pending uploads checked.');
 }
 checkCloudReconciliation().catch((error) => { console.error(error); process.exitCode = 1; });

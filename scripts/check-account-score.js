@@ -18,7 +18,8 @@ async function main() {
     categorySaving: false, sessionSyncPromise: null, sessionSyncOwner: null,
     progressLoading: false, progressWaitOver: false, PROGRESS_WAIT_MS: 5000, updateCheckButton: () => {},
     setTimeout: () => 0, clearTimeout: () => {},
-    sent: 0, Tracker: { fetchOwnScore: async () => 0, sends: () => context.sent },
+    sent: 0, answersGiven: 0,
+    Tracker: { fetchOwnScore: async () => 0, sends: () => context.sent, hasPendingEvents: () => false, fetchReadingPosition: async () => null },
     guardAgainstAccountSwitch: () => { context.score = 0; storage.set('ci_user', owner); },
     loadReadingProfile: async () => false,
     syncProgressFromCloud: () => { throw new Error('No category: reading sync must remain gated'); },
@@ -36,6 +37,30 @@ async function main() {
   assert.equal(context.score, 0);
   assert.equal(context.el.score.textContent, 0, 'The category gate must not hide the authoritative zero');
   assert.equal(context.saves, 1);
+
+  // Punctajul, categoria și poziția pleacă împreună, fără să se aștepte una pe alta.
+  const asked = [];
+  const hold = (name) => () => { asked.push(name); return new Promise(() => {}); };
+  const { fetchOwnScore, fetchReadingPosition } = context.Tracker;
+  const { loadReadingProfile } = context;
+  context.Tracker.fetchOwnScore = hold('punctaj');
+  context.Tracker.fetchReadingPosition = hold('pozitie');
+  context.loadReadingProfile = hold('categorie');
+  context.syncSessionFromCloud();
+  assert.deepEqual([...asked].sort(), ['categorie', 'pozitie', 'punctaj']);
+  // Cu răspunsuri netrimise, poziția așteaptă trimiterea lor.
+  asked.length = 0; context.sessionSyncPromise = null;
+  context.Tracker.hasPendingEvents = () => true;
+  context.syncSessionFromCloud();
+  assert.deepEqual([...asked].sort(), ['categorie', 'punctaj']);
+  context.sessionSyncPromise = null;
+  context.Tracker.hasPendingEvents = () => false;
+  Object.assign(context.Tracker, { fetchOwnScore, fetchReadingPosition });
+  context.loadReadingProfile = loadReadingProfile;
+
+  // O poziție care eșuează înainte de alegerea categoriei nu rămâne o eroare netratată.
+  context.Tracker.fetchReadingPosition = async () => { throw new Error('offline'); };
+  await context.syncSessionFromCloud();
 
   // Punctajul reține câte trimiteri erau acceptate la cerere, nu la răspuns.
   const readAt = () => vm.runInContext('scoreReadAt', context);

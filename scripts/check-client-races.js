@@ -122,7 +122,7 @@ async function checkServiceWorker() {
   assert.equal(await serve('https://app.test/js/auth.js?v=50'), 'AUTH_EXACT', 'An exact cache hit wins');
   assert.equal(await serve('https://app.test/js/app.js?v=73'), 'OLD_APP', 'A newer ?v= script falls back to the cached version offline');
   assert.equal(await serve('https://app.test/css/style.css?v=56'), 'CSS', 'Same for stylesheets');
-  assert.equal(await serve('https://app.test/media/bible-book.jpg?v=3'), undefined, 'Other files keep the exact-match rule');
+  assert.equal(await serve('https://app.test/media/bible-book.webp?v=3'), undefined, 'Other files keep the exact-match rule');
 }
 
 async function checkProgressGate() {
@@ -140,7 +140,7 @@ async function checkProgressGate() {
     save() {},
     STORAGE_PAGE_MISTAKES: 'm', STORAGE_SOLVED: 's', STORAGE_CORRECT: 'c', STORAGE_CREDITED: 'p',
     Auth: { getUserId: () => 'owner' },
-    Tracker: { enabled: true, log: () => { logged += 1; } },
+    Tracker: { enabled: true, log: () => { logged += 1; }, hasPendingEvents: () => true },
     hasReadingCategory: () => true,
     guardAgainstAccountSwitch() {}, hideAuthModal() {},
     syncScoreFromServer: async () => {},
@@ -245,7 +245,7 @@ async function checkProgressGate() {
   stored.clear();
   assert.equal(run('waitingForProgress()'), false);
 
-  assert.match(pick(app, /async function syncProgressFromCloud\(\)[^]*?\n}/, 'syncProgressFromCloud'),
+  assert.match(pick(app, /async function syncProgressFromCloud\([^]*?\n}/, 'syncProgressFromCloud'),
     /storeLocal\(STORAGE_SYNCED, requestedOwner\)/, 'A successful sync must be remembered on the device');
 }
 

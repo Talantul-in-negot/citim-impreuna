@@ -20,6 +20,9 @@ const BACKDROP_FOR_SCENE = {
 
 const BACKDROPS = new Map();
 let activeBackdrop = null;
+// Cat timp a trecut de la cadrul anterior, in cadre de 1/60 s: norii si pasarile
+// merg la fel de repede oricate cadre se deseneaza pe secunda.
+let frameStep = 1;
 
 // Imaginea se descarca abia cand apare prima scena care o foloseste: toate cinci
 // au circa 1 MB. Pana soseste se vede cerul desenat.
@@ -28,8 +31,8 @@ function backdropFor(sceneId) {
   if (!name) return null;
   if (!BACKDROPS.has(name)) {
     const image = new Image();
-    // cu „reduce motion” fundalul e desenat o singura data, deci se redeseneaza
-    image.onload = () => SceneEngine.redrawStatic();
+    // fundalul poate fi oprit cand soseste imaginea, deci se redeseneaza
+    image.onload = () => SceneEngine.redraw();
     image.src = BACKDROP_SOURCES[name];
     BACKDROPS.set(name, image);
   }
@@ -437,7 +440,7 @@ const SCENES = [
       skyGrad(ctx, w, h, [[0,'#FFF9C4'],[.4,'#FFE082'],[.7,'#FFCC80'],[1,'#FFB74D']]);
       smileSun(ctx, w*.15, h*.14, 36, t);
       s.clouds.forEach(c => {
-        c.x += .0002*c.sp*60; if(c.x>1.3) c.x=-0.3;
+        c.x += .0002*c.sp*60*frameStep; if(c.x>1.3) c.x=-0.3;
         fluffyCloud(ctx, w*c.x, h*c.y, c.cw, c.ch, '#fff', .88);
       });
       // deal verde
@@ -499,7 +502,7 @@ const SCENES = [
       const t = age / 1000;
       skyGrad(ctx, w, h, [[0,'#FF8F00'],[.4,'#FFA726'],[.7,'#FFB74D'],[1,'#FFCC80']]);
       smileSun(ctx, w*.5, h*.22, 30, t);
-      s.birds.forEach(b=>{ b.x+=.001*b.sp; if(b.x>1.1)b.x=-0.1; bird(ctx,w*b.x,h*b.y+Math.sin(t*2+b.x*9)*5,10,'rgba(80,40,20,.7)'); });
+      s.birds.forEach(b=>{ b.x+=.001*b.sp*frameStep; if(b.x>1.1)b.x=-0.1; bird(ctx,w*b.x,h*b.y+Math.sin(t*2+b.x*9)*5,10,'rgba(80,40,20,.7)'); });
       hillBand(ctx,w,h,h*.6,h*.04,3,0,'#A5D6A7');
       hillBand(ctx,w,h,h*.72,h*.03,4,2,'#81C784');
       // scuturi rotunde drăguțe
@@ -593,7 +596,7 @@ const SCENES = [
       const t = age / 1000;
       skyGrad(ctx,w,h,[[0,'#4FC3F7'],[.4,'#81D4FA'],[.65,'#FFE0B2'],[1,'#FFCC80']]);
       smileSun(ctx,w*.78,h*.14,38,t);
-      s.clouds.forEach(c=>{ c.x+=.0002*c.sp*60; if(c.x>1.3)c.x=-0.3; fluffyCloud(ctx,w*c.x,h*c.y,c.cw,c.ch,'#fff',.85); });
+      s.clouds.forEach(c=>{ c.x+=.0002*c.sp*60*frameStep; if(c.x>1.3)c.x=-0.3; fluffyCloud(ctx,w*c.x,h*c.y,c.cw,c.ch,'#fff',.85); });
       // dune colorate
       hillBand(ctx,w,h,h*.6,h*.04,2.5,.5,'#FFD54F');
       hillBand(ctx,w,h,h*.7,h*.045,3.2,2.2,'#FFCA28');
@@ -651,7 +654,7 @@ const SCENES = [
       const t = age / 1000;
       skyGrad(ctx,w,h,[[0,'#64B5F6'],[.5,'#90CAF9'],[.78,'#C5E1A5'],[1,'#AED581']]);
       smileSun(ctx,w*.16,h*.13,32,t);
-      s.clouds.forEach(c=>{ c.x+=.0002*c.sp*60; if(c.x>1.3)c.x=-0.3; fluffyCloud(ctx,w*c.x,h*c.y,c.cw,c.ch,'#fff',.92); });
+      s.clouds.forEach(c=>{ c.x+=.0002*c.sp*60*frameStep; if(c.x>1.3)c.x=-0.3; fluffyCloud(ctx,w*c.x,h*c.y,c.cw,c.ch,'#fff',.92); });
       // dealuri verzi
       hillBand(ctx,w,h,h*.55,h*.05,2,.4,'#81C784');
       hillBand(ctx,w,h,h*.65,h*.05,2.6,2.4,'#66BB6A');
@@ -691,7 +694,7 @@ const SCENES = [
       smileSun(ctx,w*.82,h*.14,32,t);
       // curcubeu
       rainbow(ctx,w*.5,h*.45,Math.min(w*.42,200),.55+.15*Math.sin(t*.5));
-      s.birds.forEach(b=>{ b.x+=.001*b.sp; if(b.x>1.1)b.x=-0.1; bird(ctx,w*b.x,h*b.y+Math.sin(t*2+b.x*8)*6,10,'rgba(30,90,150,.7)'); });
+      s.birds.forEach(b=>{ b.x+=.001*b.sp*frameStep; if(b.x>1.1)b.x=-0.1; bird(ctx,w*b.x,h*b.y+Math.sin(t*2+b.x*8)*6,10,'rgba(30,90,150,.7)'); });
       // mal verde
       hillBand(ctx,w,h,h*.48,h*.03,2.4,1,'#A5D6A7');
       roundTree(ctx,w*.7,h*.5,50,'#5D4037','#43A047');
@@ -866,7 +869,7 @@ const SCENES = [
       mtn(w*.18,h*.22,w*.48,'#7986CB',true);
       mtn(w*.54,h*.1,w*.6,'#5C6BC0',true);
       // nori
-      s.clouds.forEach(c=>{ c.x+=.00025*c.sp*60; if(c.x>1.3)c.x=-0.3; fluffyCloud(ctx,w*c.x,h*c.y,c.cw,c.ch,'#fff',.88); });
+      s.clouds.forEach(c=>{ c.x+=.00025*c.sp*60*frameStep; if(c.x>1.3)c.x=-0.3; fluffyCloud(ctx,w*c.x,h*c.y,c.cw,c.ch,'#fff',.88); });
       // vultur
       const ea=t*.4, ex=w*.4+Math.cos(ea)*w*.16, ey=h*.24+Math.sin(ea)*h*.06;
       ctx.save(); ctx.strokeStyle='#4E342E'; ctx.lineWidth=3.5; ctx.lineCap='round';
@@ -1105,6 +1108,11 @@ const SceneEngine = (() => {
   }
   // „reduce motion”: fundalul e o imagine fixă, desenată o dată (la momentul în care scena e deja așezată)
   const STATIC_AT_MS = 1500;
+  // Desenul ocupa mult procesorul: pe telefon cel mult 30 de cadre pe secunda, iar
+  // dupa 20 s fara nicio atingere sta pe loc pana la urmatoarea (ca robotul).
+  const IDLE_MS = 20000;
+  const minGap = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 30 : 0;
+  let running = false, awakeUntil = 0, last = 0;
 
   function resize() {
     if (!canvas) return;
@@ -1114,7 +1122,7 @@ const SceneEngine = (() => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (cur) cur.state = cur.scene.init(w, h);
     if (prev) prev.state = prev.scene.init(w, h);
-    if (reducedMotion() && cur) { prev = null; frame(cur.start + STATIC_AT_MS); }
+    redraw();
   }
 
   function drawScene(entry, now, alpha, offsetX) {
@@ -1144,9 +1152,28 @@ const SceneEngine = (() => {
   }
 
   function tick(now) {
+    if (reducedMotion() || now > awakeUntil) { running = false; return; }
     requestAnimationFrame(tick);
-    if (reducedMotion()) return;
+    const gap = now - last;
+    if (gap < minGap) return;
+    frameStep = Math.min(Math.max(gap, 0) * 60 / 1000, 4);
+    last = now;
     frame(now);
+  }
+
+  function wake() {
+    if (!canvas || reducedMotion()) return;
+    const now = performance.now();
+    awakeUntil = now + IDLE_MS;
+    if (running) return;
+    // scena continua de unde s-a oprit, fara salt
+    const paused = last ? now - last : 0;
+    if (cur) cur.start += paused;
+    if (prev) prev.start += paused;
+    fadeStart += paused;
+    last = now;
+    running = true;
+    requestAnimationFrame(tick);
   }
 
   function ensureCanvas() {
@@ -1155,24 +1182,30 @@ const SceneEngine = (() => {
     if (!canvas) return false;
     ctx = canvas.getContext('2d');
     window.addEventListener('resize', resize);
-    resize(); requestAnimationFrame(tick);
+    ['pointermove', 'pointerdown', 'touchstart', 'touchmove', 'scroll', 'keydown'].forEach((name) =>
+      window.addEventListener(name, wake, { passive: true, capture: true }));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+    resize();
     return true;
   }
 
   function show(scene, mirrored) {
     if (!ensureCanvas()) return;
     mirror = !!mirrored;
+    wake();
     if (cur && cur.scene.id === scene.id) return;
     slideDir *= -1;
     prev = cur;
     cur = { scene, state: scene.init(w, h), start: performance.now() };
     fadeStart = performance.now();
-    if (reducedMotion()) { prev = null; frame(cur.start + STATIC_AT_MS); }
+    redraw();
   }
 
-  function redrawStatic() {
-    if (reducedMotion() && cur) frame(cur.start + STATIC_AT_MS);
+  // Scena fixa se deseneaza din nou; cea animata porneste, daca statea pe loc.
+  function redraw() {
+    if (!reducedMotion()) { wake(); return; }
+    if (cur) { prev = null; frame(cur.start + STATIC_AT_MS); }
   }
 
-  return { show, frame, redrawStatic };
+  return { show, frame, redraw };
 })();

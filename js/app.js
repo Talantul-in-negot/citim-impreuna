@@ -620,7 +620,7 @@ function showMilestone(m) {
   ).join("");
   overlay.innerHTML = `
     <div class="milestone-scene">
-      <img class="m-book-bg" src="media/bible-book.jpg?v=2" alt="" />
+      <img class="m-book-bg" src="media/bible-book.webp?v=1" alt="" />
       <div class="m-shade"></div>
       <div class="m-beam"></div>
       <div class="m-glow"></div>
@@ -1341,7 +1341,7 @@ function showStreakCelebration({ days, reachedOn }) {
   const overlay = document.createElement("div");
   overlay.className = "sc-overlay";
   overlay.innerHTML = `
-    <img class="sc-bg" src="media/bible-book.jpg?v=2" alt="" />
+    <img class="sc-bg" src="media/bible-book.webp?v=1" alt="" />
     <section class="sc-scene" role="dialog" aria-modal="true" aria-labelledby="sc-title">
       <div class="sc-flame" aria-hidden="true">
         <svg viewBox="0 0 120 150">
@@ -1859,7 +1859,7 @@ function readingView() {
 // curs (progressSynced=true) — syncSessionFromCloud, mai jos, controlează
 // când și de câte ori se reîncearcă.
 let progressSynced = false;
-async function syncProgressFromCloud() {
+async function syncProgressFromCloud(early) {
   if (progressSynced || !Tracker.enabled || !userName || !hasReadingCategory()) return;
   progressSynced = true;
   const requestedOwner = Auth.getUserId();
@@ -1874,8 +1874,11 @@ async function syncProgressFromCloud() {
     if (Tracker.hasPendingEvents()) throw new Error("Progress upload pending");
     // Serverul trimite parcursul curent pe scurt. Dacă nu poate (funcție lipsă
     // sau eroare), se descarcă răspunsurile din ciclul curent, ca înainte.
+    // Poziția cerută odată cu profilul e bună doar dacă de atunci nu s-a răspuns
+    // și nu a plecat nimic.
+    const earlyValid = early && early.answers === answersGiven && early.sends === Tracker.sends();
     const answersBefore = answersGiven;
-    const position = await Tracker.fetchReadingPosition();
+    const position = await (earlyValid ? early.position : Tracker.fetchReadingPosition());
     if (requestedOwner !== Auth.getUserId()) return;
     const serverCycle = position ? position.cycle : await Tracker.fetchOwnCycle();
     if (requestedOwner !== Auth.getUserId()) return;
@@ -1966,15 +1969,22 @@ async function syncSessionFromCloud() {
   updateCheckButton();
   const pending = (async () => {
     guardAgainstAccountSwitch();
+    // Punctajul, categoria și poziția se cer împreună, nu pe rând. Cu răspunsuri
+    // netrimise, poziția se cere abia după trimiterea lor.
+    let early = null;
+    if (!Tracker.hasPendingEvents()) {
+      early = { answers: answersGiven, sends: Tracker.sends(), position: Tracker.fetchReadingPosition() };
+      early.position.catch(() => {}); // eroarea se tratează unde se folosește poziția
+    }
     // Punctajul aparține contului și se citește inclusiv înainte de alegerea categoriei.
-    await syncScoreFromServer();
-    if (owner !== Auth.getUserId()) return;
-    if (!await loadReadingProfile(owner) || owner !== Auth.getUserId()) return;
+    const [, hasProfile] = await Promise.all([syncScoreFromServer(), loadReadingProfile(owner)]);
+    if (!hasProfile || owner !== Auth.getUserId()) return;
     el.categoryModal.hidden = true;
     hideAuthModal();
     for (let attempt = 0; attempt < 3; attempt++) {
       progressSynced = false;
-      await syncProgressFromCloud();
+      await syncProgressFromCloud(early);
+      early = null; // la reîncercare se cere una nouă
       if (owner !== Auth.getUserId() || progressSynced) return;
       if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
     }

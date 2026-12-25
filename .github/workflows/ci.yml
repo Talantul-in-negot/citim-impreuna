@@ -115,6 +115,9 @@ jobs:
       - name: Cached files open the app at once, new versions still arrive
         run: npm run check:service-worker
 
+      - name: The background rests when nobody touches the screen
+        run: npm run check:scene-engine
+
       # Catalogul live de versete (folosit de triggerul events_validate_citim_insert)
       # trebuie să conțină epistolele, altfel serverul le respinge.
       - name: Epistles are added to the live verse catalog
