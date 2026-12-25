@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../js/scenes.js'), 'utf8');
 
 // `lag`: ora cadrului e puțin în urma ceasului paginii, ca în browser.
-function start({ phone, reduced = false, lag = 0 }) {
+function start({ phone, reduced = false, lag = 0, step = 1000 / 60 }) {
   let now = 1000, queued = null;
   const listeners = {}, times = [], steps = [], alphas = [], images = [], states = [];
   const on = (name, fn) => { (listeners[name] ||= []).push(fn); };
@@ -28,7 +28,7 @@ function start({ phone, reduced = false, lag = 0 }) {
   vm.runInContext(source, context);
   vm.runInContext("globalThis.show = (id) => SceneEngine.show({ id, init: () => ({}), draw: (c, w, h, t, state) => { times.push(t); steps.push(frameStep); states.push(state); } }); show('test');", context);
   const run = (ms) => {
-    for (const end = now + ms; now < end;) { now += 1000 / 60; const fn = queued; queued = null; fn?.(now - lag); }
+    for (const end = now + ms; now < end;) { now += step; const fn = queued; queued = null; fn?.(now - lag); }
   };
   const fire = (name) => listeners[name].forEach((fn) => fn());
   return {
@@ -55,7 +55,7 @@ for (const [phone, low, high] of [[true, 28, 31], [false, 58, 61]]) {
   engine.touch();
   engine.run(200);
   const next = engine.times.find((t) => t > before);
-  assert(next - before < 100, 'The scene continues where it stopped');
+  assert(next - before < 101, 'The scene continues where it stopped');
   engine.run(21000);
   const count = engine.times.length;
   engine.resize();
@@ -116,6 +116,15 @@ for (const away of [5000, 60000]) {
   assert(engine.times.length > drawn, 'The animation comes back by itself');
   assert(engine.times.slice(drawn).every((t) => t >= 0 && t < 200), 'The new scene starts from its beginning');
   assert(engine.times.at(-1) > 50, 'The new scene moves at once, it does not wait out the pause');
+}
+
+// Pe un telefon foarte lent, cadrele rare nu se confundă cu o pauză: scena înaintează.
+{
+  const engine = start({ phone: true, step: 400 });
+  engine.run(4000);
+  engine.show('alta');
+  engine.run(8000);
+  assert(engine.times.at(-1) > 1400, 'The new scene must finish its fade on a very slow phone');
 }
 
 // O imagine de fundal sosită după ce scena s-a oprit se desenează.

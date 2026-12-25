@@ -1111,7 +1111,7 @@ const SceneEngine = (() => {
   // Desenul ocupa mult procesorul: pe telefon cel mult 30 de cadre pe secunda, iar
   // dupa 20 s fara nicio atingere sta pe loc pana la urmatoarea (ca robotul).
   const IDLE_MS = 20000;
-  const PAUSE_MS = 250; // peste atat, intre doua cadre a fost o pauza
+  const PAUSE_MS = 100; // cat inainteaza scena cel mult de la un cadru la altul; restul e pauza
   const minGap = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 30 : 0;
   let running = false, awakeUntil = 0, last = 0, blank = false;
 
@@ -1159,8 +1159,8 @@ const SceneEngine = (() => {
     const gap = now - last;
     if (gap < minGap && !blank) return;
     blank = false;
-    if (gap > PAUSE_MS) skipPause(gap, now);
-    frameStep = gap > PAUSE_MS ? 1 : Math.max(gap, 0) * 60 / 1000;
+    if (gap > PAUSE_MS) skipPause(gap - PAUSE_MS, now);
+    frameStep = Math.min(Math.max(gap, 0), PAUSE_MS) * 60 / 1000;
     last = now;
     frame(now);
   }
@@ -1187,6 +1187,7 @@ const SceneEngine = (() => {
     canvas = document.getElementById('scene-canvas');
     if (!canvas) return false;
     ctx = canvas.getContext('2d');
+    last = performance.now();
     window.addEventListener('resize', resize);
     ['pointermove', 'pointerdown', 'touchstart', 'touchmove', 'scroll', 'keydown'].forEach((name) =>
       window.addEventListener(name, wake, { passive: true, capture: true }));
