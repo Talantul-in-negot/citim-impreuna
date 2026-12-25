@@ -1112,13 +1112,14 @@ const SceneEngine = (() => {
   // dupa 20 s fara nicio atingere sta pe loc pana la urmatoarea (ca robotul).
   const IDLE_MS = 20000;
   const minGap = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 30 : 0;
-  let running = false, awakeUntil = 0, last = 0;
+  let running = false, awakeUntil = 0, last = 0, blank = false;
 
   function resize() {
     if (!canvas) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = window.innerWidth; h = window.innerHeight;
     canvas.width = w * dpr; canvas.height = h * dpr;
+    blank = true; // canvasul s-a golit: cadrul urmator nu se sare
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (cur) cur.state = cur.scene.init(w, h);
     if (prev) prev.state = prev.scene.init(w, h);
@@ -1155,7 +1156,8 @@ const SceneEngine = (() => {
     if (reducedMotion() || now > awakeUntil) { running = false; return; }
     requestAnimationFrame(tick);
     const gap = now - last;
-    if (gap < minGap) return;
+    if (gap < minGap && !blank) return;
+    blank = false;
     frameStep = Math.min(Math.max(gap, 0) * 60 / 1000, 4);
     last = now;
     frame(now);

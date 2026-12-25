@@ -53,6 +53,14 @@ for (const [phone, low, high] of [[true, 28, 31], [false, 58, 61]]) {
   engine.resize();
   engine.run(100);
   assert(engine.times.length > count, 'A resized canvas is drawn again');
+  // Redimensionarea golește canvasul: se desenează chiar la cadrul următor, altfel clipește.
+  for (let i = 0; i < 4; i++) {
+    const drawnBefore = engine.times.length;
+    engine.resize();
+    engine.run(16);
+    assert(engine.times.length > drawnBefore, 'A resized canvas must not stay blank for a frame');
+    engine.run(17 * i);
+  }
 }
 
 const still = start({ phone: true, reduced: true });
