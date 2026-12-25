@@ -1038,6 +1038,8 @@ function renderPage() {
     }
   }
 
+  upgradeOldMistakes();
+
   const firstChapter = firstStepsChapter();
   if (firstChapter) el.container.prepend(buildFirstSteps(firstChapter));
 
@@ -1091,6 +1093,41 @@ function mistakeQuestion(select) {
   const cutBefore = left < before.length ? `…${before.slice(-left).replace(/^\S*\s/, "")}` : before;
   const cutAfter = right < after.length ? `${after.slice(0, right).replace(/\s\S*$/, "")}…` : after;
   return `${head}${cutBefore}______${cutAfter}`;
+}
+
+// Greșelile salvate înainte aveau doar referința. Se completează cu versetul și
+// variantele, pe loc; numerele rămân. Cheia se schimbă odată cu textul, ca
+// aceeași greșeală să nu apară de două ori.
+function upgradeOldMistakes() {
+  const key = STATS_KEYS[0];
+  const raw = localStorage.getItem(key);
+  if (!raw || !raw.includes(": cuvântul lipsă")) return;
+  let data;
+  try { data = JSON.parse(raw); } catch { return; }
+  if (!Array.isArray(data?.g)) return;
+
+  const verses = new Map(PAGES.flat().map((v) => [v.ref, v]));
+  const merged = new Set();
+  let changed = false;
+  for (const mistake of data.g) {
+    const verse = verses.get(/^(.*): cuvântul lipsă$/.exec(mistake?.q)?.[1]);
+    if (!verse) continue;
+    const select = [...buildVerseCard(verse).querySelectorAll("select.blank")]
+      .find((s) => s.dataset.answer === mistake.c);
+    if (!select) continue;
+    mistake.q = mistakeQuestion(select).replace(/\s+/g, " ").trim();
+    mistake.k = `${mistake.q} | ${mistake.c}`;
+    mistake.v = { o: [...select.options].map((o) => o.value).filter(Boolean) };
+    changed = true;
+    const twin = data.g.find((other) => other !== mistake && other.k === mistake.k && !merged.has(other));
+    if (twin) {
+      twin.n = (twin.n || 0) + (mistake.n || 0);
+      merged.add(mistake);
+    }
+  }
+  if (!changed) return;
+  data.g = data.g.filter((mistake) => !merged.has(mistake));
+  storeLocal(key, JSON.stringify(data));
 }
 
 function checkAnswers() {
